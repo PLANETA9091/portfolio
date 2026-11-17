@@ -20,12 +20,11 @@
 
   // Hero type in the reference style: the first letters are smooth italic serif, and each following
   // letter is progressively pixelated and broken up, so the word degrades from left to right.
-  function glitchText(el) {
+  function glitchText(el, centered = true) {
     if (!el) return;
     const text = el.textContent;
     el.style.color = 'transparent';
-    el.style.left = '50%';                       // centred on the hero
-    el.style.transform = 'translateX(-50%)';
+    if (centered) { el.style.left = '50%'; el.style.transform = 'translateX(-50%)'; }   // centred hero text
     el.style.width = 'max-content';
     el.style.whiteSpace = 'nowrap';
     const canvas = document.createElement('canvas');
@@ -44,7 +43,7 @@
       const octx = off.getContext('2d');
       octx.font = `italic 400 ${fontPx}px "Times New Roman", Georgia, serif`;
       octx.textBaseline = 'top'; octx.fillStyle = '#fff';
-      const ox = Math.max(0, (W - octx.measureText(text).width) / 2);   // centre the text in its box
+      const ox = centered ? Math.max(0, (W - octx.measureText(text).width) / 2) : 0;   // centre, or keep left edge
       octx.fillText(text, ox, 0);
       const img = octx.getImageData(0, 0, W, H).data;
       ctx.clearRect(0, 0, W, H);
@@ -75,6 +74,8 @@
   }
   glitchText(document.querySelector('#hero h1'));
   glitchText(document.querySelector('#hero p'));
+  glitchText(document.querySelector('#about h2'), false);
+  glitchText(document.querySelector('#github h2'), false);
 
   // The cube's eyes follow the cursor.
   if (!reduceMotion) {
