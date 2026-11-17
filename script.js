@@ -383,7 +383,10 @@
       float xm = uMouse.x / uRes.x;
       for (int i = 0; i < 4; i++) {
         vec4 r = uRib[i];
-        float kf = r.w > 1.5 ? 3.2 : mix(1.0, 2.1, r.w), af = r.w > 1.5 ? 0.35 : mix(1.0, 0.55, r.w);   // github: faster; scan: fast and tight
+        // variants: 0 base (hero), 1 github (faster), 2 scan (fast, tight), 3 about (slow, large)
+        float isG = step(0.5, r.w) * step(r.w, 1.5), isS = step(1.5, r.w) * step(r.w, 2.5), isA = step(2.5, r.w);
+        float kf = 1.0 + isG * 1.1 + isS * 2.2 - isA * 0.4;
+        float af = 1.0 - isG * 0.45 - isS * 0.65 + isA * 0.6;
         float yb = r.x + r.y * af * sin(x * 6.2831 * 0.9 * kf + uT * 0.35 + r.z) + r.y * af * 0.25 * sin(x * 6.2831 * 2.3 * kf - uT * 0.2 + r.z * 1.7);
         float ybm = r.x + r.y * af * sin(xm * 6.2831 * 0.9 * kf + uT * 0.35 + r.z) + r.y * af * 0.25 * sin(xm * 6.2831 * 2.3 * kf - uT * 0.2 + r.z * 1.7);
         // how strongly this ribbon is connected to the cursor: it must be near it vertically
@@ -397,10 +400,11 @@
         vec3 above = mix(vec3(1.0, 0.22, 0.08), vec3(1.0, 0.82, 0.30), smoothstep(-uTh * 1.1, -uTh * 0.1, d));
         vec3 below = mix(vec3(0.35, 0.92, 1.0), vec3(0.25, 0.42, 1.0), smoothstep(uTh * 0.1, uTh * 1.1, d));
         vec3 spec = d < 0.0 ? above : below;
-        if (r.w > 1.5) spec = mix(vec3(0.25, 1.0, 0.5), vec3(0.6, 0.95, 0.9), smoothstep(-uTh, uTh, d));   // green scan tint
+        if (isS > 0.5) spec = mix(vec3(0.25, 1.0, 0.5), vec3(0.6, 0.95, 0.9), smoothstep(-uTh, uTh, d));   // green scan tint
+        if (isA > 0.5) spec = mix(vec3(1.0, 0.45, 0.72), vec3(0.62, 0.5, 1.0), smoothstep(-uTh, uTh, d));   // about: rose to violet
         float fade = max(smoothstep(0.42, 0.04, x), smoothstep(0.58, 0.96, x));
         sum += (spec * (halo * 0.95 + ring) + vec3(1.0) * core * 1.1) * fade;
-        if (r.w > 1.5) {
+        if (isS > 0.5) {
           // pentest: three thin jittering strands plus a moving scan-bar band, so it reads as a scanner
           for (int st = 0; st < 3; st++) {
             float fs = float(st);
@@ -473,7 +477,7 @@
       secs.slice(0, 4).forEach((sec, i) => {
         const b = sec.getBoundingClientRect();
         const top = (b.top - mb.top) * dpr, h = b.height * dpr;
-        ribbons.set([top + h * 0.55, h * 0.24, i * 2.1, i === 3 ? 2 : (i === 2 ? 1 : 0)], i * 4);   // github: variant 1; pentest: scan variant 2
+        ribbons.set([top + h * 0.55, h * 0.24, i * 2.1, [0, 3, 1, 2][i]], i * 4);   // hero, about, github, pentest
       });
       gl.uniform4fv(uRib, ribbons);
     }
