@@ -400,6 +400,18 @@
         if (r.w > 1.5) spec = mix(vec3(0.25, 1.0, 0.5), vec3(0.6, 0.95, 0.9), smoothstep(-uTh, uTh, d));   // green scan tint
         float fade = max(smoothstep(0.42, 0.04, x), smoothstep(0.58, 0.96, x));
         sum += (spec * (halo * 0.95 + ring) + vec3(1.0) * core * 1.1) * fade;
+        if (r.w > 1.5) {
+          // pentest: three thin jittering strands plus a moving scan-bar band, so it reads as a scanner
+          for (int st = 0; st < 3; st++) {
+            float fs = float(st);
+            float ys = yc + (fs - 1.0) * uTh * 2.4 + sin(uT * 1.3 + fs * 2.0 + x * 12.0) * uTh * 0.6;
+            float ds = px.y - ys;
+            sum += vec3(0.3, 1.0, 0.55) * exp(-pow(ds / (uTh * 0.25), 2.0)) * 0.9 * fade;
+          }
+          float band = exp(-pow((px.y - yc) / (uTh * 6.0), 2.0));
+          float bars = step(0.6, fract(px.y / (uCell * 3.0) - uT * 0.8));
+          sum += vec3(0.1, 0.5, 0.3) * bars * band * 0.35 * fade;
+        }
         // the connecting thread: a bright line from the ribbon to the cursor
         vec2 A = vec2(uMouse.x, ybm), B = uMouse;
         vec2 ab = B - A;
