@@ -105,6 +105,7 @@
       uniform float uScale;   // grows on hover / press
       uniform float uRot;     // spin, radians
       uniform float uSeed;    // spike layout
+      uniform vec2 uVel;      // cursor velocity, css px per frame
       float hash(float n){ return fract(sin(n * 12.9898 + uSeed * 78.233) * 43758.5453); }
       void main(){
         vec2 uv = gl_FragCoord.xy / uRes;
@@ -112,6 +113,13 @@
         vec2 p = (uv - 0.5) * 2.0 / uScale;
         float cr = cos(-uRot), sr = sin(-uRot);
         p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
+        float sp = length(uVel);                              // stretch along the motion, squash across it
+        if (sp > 0.01) {
+          vec2 dir = uVel / sp, perp = vec2(-dir.y, dir.x);
+          float k = clamp(sp * 0.035, 0.0, 0.9);
+          float along = dot(p, dir) * (1.0 + k), across = dot(p, perp) / (1.0 + k * 0.6);
+          p = dir * along + perp * across;
+        }
         float r = length(p);
         float a = atan(p.y, p.x);
         float ink = 0.0;
@@ -142,29 +150,33 @@
     const U = {
       res: gl.getUniformLocation(pr, 'uRes'), g: gl.getUniformLocation(pr, 'uG'),
       scale: gl.getUniformLocation(pr, 'uScale'), rot: gl.getUniformLocation(pr, 'uRot'),
-      seed: gl.getUniformLocation(pr, 'uSeed'),
+      seed: gl.getUniformLocation(pr, 'uSeed'), vel: gl.getUniformLocation(pr, 'uVel'),
     };
     gl.uniform2f(U.res, c.width, c.height);
     gl.uniform1f(U.g, GRID);
     gl.uniform1f(U.seed, Math.random() * 100);
 
     let mx = -999, my = -999, cx = mx, cy = my;
-    let scale = 1, targetScale = 1, pulse = 0, rot = 0, spin = 0.004;
+    let scale = 0.6, targetScale = 0.6, pulse = 0, rot = 0, spin = 0.004;
+    let vx = 0, vy = 0, prevX = mx, prevY = my;
     const interactive = 'a, button, [role="button"], input, textarea';
     window.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; });
-    document.addEventListener('pointerover', (e) => { if (e.target.closest && e.target.closest(interactive)) targetScale = 1.5; });
-    document.addEventListener('pointerout', (e) => { if (e.target.closest && e.target.closest(interactive)) targetScale = 1; });
+    document.addEventListener('pointerover', (e) => { if (e.target.closest && e.target.closest(interactive)) targetScale = 0.9; });
+    document.addEventListener('pointerout', (e) => { if (e.target.closest && e.target.closest(interactive)) targetScale = 0.6; });
     window.addEventListener('pointerdown', () => {
       gl.uniform1f(U.seed, Math.random() * 100);            // a click gives the splat a new shape
-      pulse = 1; spin = (Math.random() < 0.5 ? -1 : 1) * 0.16; targetScale = 2;
+      pulse = 1; spin = (Math.random() < 0.5 ? -1 : 1) * 0.16; targetScale = 1.3;
     });
-    window.addEventListener('pointerup', () => { targetScale = 1.2; });
+    window.addEventListener('pointerup', () => { targetScale = 0.75; });
 
     (function frame() {
       cx += (mx - cx) * 0.35; cy += (my - cy) * 0.35;
+      vx = vx * 0.7 + (cx - prevX) * 0.3; vy = vy * 0.7 + (cy - prevY) * 0.3;   // smoothed velocity
+      prevX = cx; prevY = cy;
       pulse *= 0.9;
-      scale += (targetScale + pulse * 0.6 - scale) * 0.2;
-      spin *= 0.97; rot += spin + 0.002;
+      scale += (targetScale + pulse * 0.4 - scale) * 0.2;
+      spin *= 0.97; rot += spin + 0.002 + Math.min(0.02, Math.hypot(vx, vy) * 0.0015);   // turns a little as it moves
+      gl.uniform2f(U.vel, vx, vy);
       gl.viewport(0, 0, c.width, c.height);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(U.scale, scale);
