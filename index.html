@@ -72,17 +72,10 @@
     #pentest .skills li { position: relative; padding-left: 28px; font-size: clamp(14px, 1.4vw, 18px); line-height: 1.6; color: #ffffff; }
     #pentest .skills li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 10px; height: 10px; background: #ffffff; }
     .contact { position: relative; display: flex; justify-content: center; padding: clamp(96px, 16vh, 180px) 24px; }
-    .email-btn { position: relative; display: inline-block; padding: 22px 60px; font-size: clamp(18px, 2.4vw, 30px);
-      letter-spacing: 0.08em; color: #ffffff; background: #0c0c0c; text-decoration: none; border: 0;
-      box-shadow: 0 0 0 3px #ffffff, 0 0 22px rgba(255,255,255,0.35); animation: email-pulse 2.4s ease-in-out infinite;
-      transition: transform 140ms ease-out; }
-    .email-btn:hover { transform: translateY(-3px); color: #0c0c0c; background: #ffffff; }
-    .email-btn:active { transform: translateY(1px); }
-    @keyframes email-pulse {
-      0%, 100% { box-shadow: 0 0 0 3px #ffffff, 0 0 16px rgba(255,255,255,0.25); }
-      50% { box-shadow: 0 0 0 3px #ffffff, 0 0 46px rgba(255,255,255,0.6); }
-    }
-    @media (prefers-reduced-motion: reduce) { .email-btn { animation: none; } }
+    .email-btn { position: relative; display: inline-block; padding: 16px 40px; font-size: clamp(15px, 1.5vw, 19px);
+      color: #ffffff; background: transparent; text-decoration: none; border: 1px solid #ffffff;
+      transition: background 160ms ease, color 160ms ease; }
+    .email-btn:hover { background: #ffffff; color: #0c0c0c; }
   </style>
 </head>
 <body class="m-0 bg-ink font-pixel text-white antialiased" style="background:#0c0c0c;color:#fff">
