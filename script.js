@@ -79,7 +79,7 @@
   glitchText(document.querySelector('#hero h1'));
   glitchText(document.querySelector('#hero p'));
   glitchText(document.querySelector('#about .about-title'), false, 0.85, 2);   // gentler, so it stays readable
-  glitchText(document.querySelector('#github h2'), false);
+  glitchText(document.querySelector('#github .about-title'), false, 0.85, 2);
 
   // ---------- Smooth scrolling: wheel input eases toward its target (mouse users only) ----------
   (function smoothScroll() {
