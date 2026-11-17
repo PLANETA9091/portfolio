@@ -104,6 +104,61 @@
     window.addEventListener('scroll', () => { if (!animating && !running) target = window.scrollY; });
   })();
 
+  // ---------- Link hover: pixel ink spreads from the cursor and covers the whole link ----------
+  (function linkInk() {
+    if (!window.matchMedia('(pointer: fine)').matches || reduceMotion) return;
+    const CELL = 8;                                                    // pixel size, css px
+    const layer = document.createElement('canvas');
+    layer.setAttribute('aria-hidden', 'true');
+    layer.style.cssText = 'position:fixed;pointer-events:none;z-index:9998;image-rendering:pixelated;display:none;mix-blend-mode:difference';
+    document.body.appendChild(layer);
+    const ctx = layer.getContext('2d');
+    let el = null, box = null, ent = { x: 0, y: 0 }, start = 0, grow = 0, raf = 0;
+    const seeded = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+    function paint(now) {
+      if (!el) { grow = Math.max(0, grow - 0.12); }                    // pull back when the cursor leaves
+      else { grow = Math.min(1, (now - start) / 420); }                 // spread over ~420 ms
+      const W = box.width, H = box.height;
+      const cols = Math.ceil(W / CELL), rows = Math.ceil(H / CELL);
+      ctx.clearRect(0, 0, layer.width, layer.height);
+      ctx.fillStyle = '#ffffff';
+      const maxR = Math.hypot(W, H);
+      const r = grow * maxR;
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        const cx = x * CELL + CELL / 2, cy = y * CELL + CELL / 2;
+        const d = Math.hypot(cx - ent.x, cy - ent.y);
+        const ragged = (seeded(x, y) - 0.5) * CELL * 6;                // web-like, uneven front
+        if (d < r + ragged) ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+      }
+      if (grow > 0 || el) raf = requestAnimationFrame(paint);
+      else { layer.style.display = 'none'; box = null; }
+    }
+    function place() {
+      if (!box) return;
+      layer.style.left = box.left + 'px'; layer.style.top = box.top + 'px';
+      layer.width = Math.ceil(box.width); layer.height = Math.ceil(box.height);
+      layer.style.width = box.width + 'px'; layer.style.height = box.height + 'px';
+    }
+    const target = (e) => e.target.closest && e.target.closest('a, button, [role="button"]');
+    document.addEventListener('pointerover', (e) => {
+      const t = target(e);
+      if (!t || t === el) return;
+      el = t; box = t.getBoundingClientRect();
+      ent = { x: e.clientX - box.left, y: e.clientY - box.top };
+      start = performance.now(); grow = 0;
+      place(); layer.style.display = 'block';
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(paint);
+    });
+    document.addEventListener('pointerout', (e) => {
+      const t = target(e);
+      if (!t || t !== el) return;
+      if (t.contains(e.relatedTarget)) return;
+      el = null;
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(paint);
+    });
+    window.addEventListener('scroll', () => { if (el) { box = el.getBoundingClientRect(); place(); } }, { passive: true });
+  })();
+
   // ---------- Custom cursor: a 100% pixelated ink splat, drawn by a WebGL shader ----------
   // The fragment shader quantises every pixel to a fixed grid before evaluating the splat, so all edges
   // are whole pixels. It grows on hover and press, and a click reseeds the spikes and spins it.
