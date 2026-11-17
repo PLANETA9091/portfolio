@@ -241,26 +241,17 @@
     })();
   })();
 
-  // The cube's eyes follow the cursor.
-  if (!reduceMotion) {
-    document.querySelectorAll('.cube1').forEach((host) => {
-      const eyes = Array.from(host.querySelectorAll('rect.eye'));
-      if (!eyes.length) return;
-      const base = eyes.map((r) => ({ x: +r.getAttribute('x'), y: +r.getAttribute('y') }));
-      window.addEventListener('pointermove', (e) => {
-        const box = host.getBoundingClientRect();
-        const dx = e.clientX - (box.left + box.width / 2);
-        const dy = e.clientY - (box.top + box.height / 2);
-        const dist = Math.hypot(dx, dy) || 1;
-        const k = Math.min(10, dist / 40) / dist * (355 / box.width) * 1.5;
-        eyes.forEach((r, i) => {
-          r.setAttribute('x', (base[i].x + dx * k).toFixed(2));
-          r.setAttribute('y', (base[i].y + dy * k).toFixed(2));
-        });
-      });
+  // The cube's eyes step one whole pixel at a time toward the cursor.
+  document.querySelectorAll('.cube1').forEach((host) => {
+    const eyes = Array.from(host.querySelectorAll('rect.eye'));
+    if (!eyes.length || reduceMotion) return;
+    window.addEventListener('pointermove', (e) => {
+      const box = host.getBoundingClientRect();
+      const dx = e.clientX - (box.left + box.width / 2), dy = e.clientY - (box.top + box.height / 2);
+      const ox = Math.max(-1, Math.min(1, Math.round(dx / 80))), oy = Math.max(-1, Math.min(1, Math.round(dy / 80)));
+      eyes.forEach((r) => { r.setAttribute('x', +r.dataset.x + ox); r.setAttribute('y', +r.dataset.y + oy); });
     });
-  }
-
+  });
   // ---------- Light ribbons: one spectral, glowing curve per section (WebGL) ----------
   const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   const FRAG = `
