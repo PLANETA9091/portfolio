@@ -21,7 +21,7 @@
 
   // Hero type in the reference style: the first letters are smooth italic serif, and each following
   // letter is progressively pixelated and broken up, so the word degrades from left to right.
-  function glitchText(el, centered = true) {
+  function glitchText(el, centered = true, smooth = 0.22, maxBlockPx = 0) {
     if (!el) return;
     const text = el.textContent;
     el.style.color = 'transparent';
@@ -52,10 +52,10 @@
       ctx.fillStyle = '#ffffff';
       // One continuous sweep left to right: the smooth start hands over to pixels gradually.
       const textEnd = Math.min(W, Math.ceil(ox + octx.measureText(text).width));
-      const smoothEnd = ox + (textEnd - ox) * 0.22;                    // this part stays smooth
+      const smoothEnd = ox + (textEnd - ox) * smooth;                  // this part stays smooth
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, smoothEnd, H); ctx.clip();
       ctx.drawImage(off, 0, 0); ctx.restore();
-      const maxBlock = Math.max(3, Math.round(fontPx * 0.035));
+      const maxBlock = maxBlockPx || Math.max(3, Math.round(fontPx * 0.035));
       const span = Math.max(1, textEnd - smoothEnd);
       let x = Math.floor(smoothEnd);
       while (x < textEnd) {
@@ -76,7 +76,7 @@
   }
   glitchText(document.querySelector('#hero h1'));
   glitchText(document.querySelector('#hero p'));
-  glitchText(document.querySelector('#about h2'), false);
+  glitchText(document.querySelector('#about h2'), false, 0.5, 3);   // gentler, so it stays readable
   glitchText(document.querySelector('#github h2'), false);
 
   // ---------- Smooth scrolling: wheel input eases toward its target (mouse users only) ----------
@@ -285,7 +285,7 @@
         float yb = r.x + r.y * sin(x * 6.2831 * 0.9 + uT * 0.35 + r.z) + r.y * 0.25 * sin(x * 6.2831 * 2.3 - uT * 0.2 + r.z * 1.7);
         float ybm = r.x + r.y * sin(xm * 6.2831 * 0.9 + uT * 0.35 + r.z) + r.y * 0.25 * sin(xm * 6.2831 * 2.3 - uT * 0.2 + r.z * 1.7);
         // how strongly this ribbon is connected to the cursor: it must be near it vertically
-        float link = exp(-pow((uMouse.y - ybm) / (uR * 1.2), 2.0));
+        float link = exp(-pow((uMouse.y - ybm) / (uR * 0.6), 2.0));
         // a narrow thread bends the ribbon up to the cursor
         float yc = yb;                                              // the ribbon itself does not bend
         float d = px.y - yc;
@@ -307,7 +307,7 @@
         float beam = exp(-pow(dseg / (uTh * 1.5 * taper), 2.0)) * link;   // soft light halo
         // coloured like the ribbon: warm where it leaves the ribbon, cool toward the cursor
         vec3 beamCol = mix(vec3(1.0, 0.42, 0.16), vec3(0.35, 0.9, 1.0), t);
-        sum += beamCol * (core2 * 0.45 + beam * 0.25);
+        sum += beamCol * (core2 * 0.3 + beam * 0.15);
       }
       sum *= 1.0 + infl * 1.4;                                     // brighter near the cursor
       vec3 bg = vec3(0.047);
