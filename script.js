@@ -18,31 +18,59 @@
     }
   })();
 
-  // Icons drop in from above with gravity and bounce onto their Figma positions.
-  function dropIn(el) {
-    if (!el) return;
-    const h = el.getBoundingClientRect().height || 200;
-    const startY = -Math.max(260, window.innerHeight * 0.7);
-    const g = Math.max(1800, h * 12);   // gravity, px/s²
-    const restitution = 0.42;
-    let y = startY, v = 0, bounces = 0, last = performance.now();
-    el.style.transform = `translateY(${y.toFixed(2)}px)`;
-    if (reduceMotion) { el.style.transform = 'none'; return; }
+  // Icons start at the very top of the website and fall through the page: gravity, sideways drift,
+  // spin, bounces off the screen edges and the landing spot, then they settle on their Figma positions.
+  function dropIn(el, startFrac) {
+    if (!el || reduceMotion) return;
+    el.style.transform = '';
+    const r = el.getBoundingClientRect();
+    const L = r.left + scrollX, T = r.top + scrollY, w = r.width, h = r.height;
+    const main = document.getElementById('top');
+    const topPage = main.getBoundingClientRect().top + scrollY;
+    const pageW = document.documentElement.clientWidth;
+    let px = pageW * startFrac - w / 2, py = topPage;
+    let vx = (startFrac < 0.5 ? 1 : -1) * (160 + Math.random() * 180), vy = 0;
+    let angle = 0, va = (Math.random() - 0.5) * 5;
+    const g = Math.max(2200, window.innerHeight * 3.2);   // gravity, px/s²
+    const e = 0.5, friction = 0.86;
+    let bounces = 0, settling = false, t0 = 0, last = performance.now();
+    function apply() {
+      el.style.transform = `translate(${(px - L).toFixed(2)}px, ${(py - T).toFixed(2)}px) rotate(${angle.toFixed(3)}rad)`;
+    }
+    function finish() { el.style.transform = 'none'; }
+    apply();
     (function frame(now) {
-      const dt = Math.min(0.033, (now - last) / 1000);
-      last = now;
-      v += g * dt;
-      y += v * dt;
-      if (y > 0) {                       // hit the landing spot
-        y = 0; v = -v * restitution; bounces++;
-        if (Math.abs(v) < g * 0.04 || bounces >= 4) { el.style.transform = 'none'; return; }
+      const dt = Math.min(0.033, (now - last) / 1000); last = now;
+      if (settling) {                                       // short ease onto the exact spot
+        const k = Math.min(1, (now - t0) / 260), q = 1 - Math.pow(1 - k, 3);
+        px = px + (L - px) * q * 0.5; py = py + (T - py) * q * 0.5;
+        apply();
+        if (k >= 1) return finish();
+        return requestAnimationFrame(frame);
       }
-      el.style.transform = `translateY(${y.toFixed(2)}px)`;
+      vy += g * dt;
+      px += vx * dt; py += vy * dt;
+      angle += va * dt; va *= 0.997;
+      if (px < 0) { px = 0; vx = -vx * e; va *= -0.8; }                        // left wall
+      if (px + w > pageW) { px = pageW - w; vx = -vx * e; va *= -0.8; }        // right wall
+      if (py >= T) {                                                           // landing spot
+        py = T;
+        if (vy > 0) {
+          vy = -vy * e; vx *= friction; va *= 0.8; bounces++;
+        }
+        vx += -(px - L) * 10 * dt;                                             // gentle pull onto the spot
+        const calm = Math.abs(vy) < 60 && Math.abs(vx) < 30 && Math.abs(px - L) < 40;
+        if (bounces >= 7 || calm) {
+          angle = 0; settling = true; t0 = now; px = px; py = py;
+          return requestAnimationFrame(frame);
+        }
+      }
+      apply();
       requestAnimationFrame(frame);
     })(last);
   }
-  dropIn(document.querySelector('.cube1'));
-  dropIn(document.querySelector('.cube2'));
+  dropIn(document.querySelector('.cube1'), 0.22);
+  dropIn(document.querySelector('.cube2'), 0.74);
 
   // The cube's eyes follow the cursor.
   if (!reduceMotion) {
