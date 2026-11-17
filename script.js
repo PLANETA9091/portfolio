@@ -239,9 +239,14 @@
     uniform float uTh;          // ribbon half-thickness, px
     uniform vec4 uRib[3];       // x: centre y (px), y: amplitude (px), z: phase, w: unused
     uniform float uCell;        // pixel-grid cell size, px
+    uniform vec2 uMouse;        // cursor, canvas px, top-left origin
+    uniform float uR;           // cursor influence radius, px
     void main(){
       vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);   // top-left origin
-      px = (floor(px / uCell) + 0.5) * uCell;                     // 100% pixelated, like the cursor
+      vec2 dm = uMouse - px;
+      float infl = exp(-dot(dm, dm) / (uR * uR));                 // 1 at the cursor, 0 far away
+      px = px + dm * infl * 0.3;                                   // pixels are pulled toward the cursor
+      px = (floor(px / uCell) + 0.5) * uCell;                     // then snapped to the grid: it jumps
       float x = px.x / uRes.x;
       vec3 sum = vec3(0.0);
       for (int i = 0; i < 3; i++) {
@@ -258,6 +263,7 @@
         float fade = max(smoothstep(0.42, 0.04, x), smoothstep(0.58, 0.96, x));   // ribbons live in the corners
         sum += (spec * (halo * 0.95 + ring) + vec3(1.0) * core * 1.1) * fade;
       }
+      sum *= 1.0 + infl * 1.4;                                     // brighter near the cursor
       vec3 bg = vec3(0.047);
       gl_FragColor = vec4(min(bg + sum, vec3(1.0)), 1.0);
     }`;
@@ -284,6 +290,9 @@
     const uRes = gl.getUniformLocation(pr, 'uRes'), uT = gl.getUniformLocation(pr, 'uT');
     const uTh = gl.getUniformLocation(pr, 'uTh'), uRib = gl.getUniformLocation(pr, 'uRib');
     const uCell = gl.getUniformLocation(pr, 'uCell');
+    const uMouse = gl.getUniformLocation(pr, 'uMouse'), uR = gl.getUniformLocation(pr, 'uR');
+    let pointer = { x: -9999, y: -9999 };
+    window.addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; });
     let ribbons = new Float32Array(12);
 
     function layout() {
@@ -295,6 +304,7 @@
       gl.uniform2f(uRes, canvas.width, canvas.height);
       gl.uniform1f(uTh, canvas.width * 0.02);
       gl.uniform1f(uCell, 8 * dpr);                               // grid cell: 8 css px
+      gl.uniform1f(uR, 220 * dpr);
       const secs = Array.from(main.querySelectorAll('[data-waves]'));
       ribbons = new Float32Array(12);
       secs.slice(0, 3).forEach((sec, i) => {
@@ -309,6 +319,8 @@
 
     const t0 = performance.now();
     function draw(now) {
+      const mb = main.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      gl.uniform2f(uMouse, (pointer.x - mb.left) * dpr, (pointer.y - mb.top) * dpr);   // cursor in canvas px
       gl.uniform1f(uT, reduceMotion ? 0 : (now - t0) / 1000);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!reduceMotion) requestAnimationFrame(draw);
