@@ -3,20 +3,29 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.planetaCursor = window.planetaCursor || { x: -9999, y: -9999 };   // cursor splat's drawn position
 
-  // Contribution grid: 53 weeks x 7 days. Sample levels until the GitHub username is connected.
+  // Contribution grid: the real calendar from contrib-data.js (refresh with tools/update_contributions.py).
   (function buildContributions() {
     const grid = document.getElementById('contrib');
-    if (!grid) return;
+    const data = window.PLANETA_CONTRIB;
+    if (!grid || !data || !data.days || !data.days.length) return;
     const levels = ['#1a1a1a', '#3a3a3a', '#6a6a6a', '#b0b0b0', '#ffffff'];
-    for (let w = 0; w < 53; w++) {
+    const first = new Date(data.days[0][0] + 'T00:00:00Z').getUTCDay();   // weeks start on Sunday
+    const weeks = [];
+    data.days.forEach(([date, level], i) => {
+      const idx = i + first, w = Math.floor(idx / 7), d = idx % 7;
+      (weeks[w] = weeks[w] || [])[d] = { date, level };
+    });
+    weeks.forEach((week) => {
       const col = document.createElement('div');
       for (let d = 0; d < 7; d++) {
         const cell = document.createElement('span');
-        cell.style.background = levels[Math.floor(Math.random() * levels.length)];
+        const day = week[d];
+        cell.style.background = day ? levels[day.level] : 'transparent';
+        if (day) cell.title = `${day.date}: ${day.level ? 'contributions' : 'none'}`;
         col.appendChild(cell);
       }
       grid.appendChild(col);
-    }
+    });
   })();
 
   // Hero type in the reference style: the first letters are smooth italic serif, and each following
