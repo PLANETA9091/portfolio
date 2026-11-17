@@ -88,7 +88,7 @@
     el.appendChild(canvas);
     const ctx = canvas.getContext('2d');
     const seeded = (i, x, y) => { const v = Math.sin(i * 127.1 + x * 311.7 + y * 74.7) * 43758.5453; return v - Math.floor(v); };
-    let wipe = animate ? 0 : Infinity, lastEnd = 0;
+    let wipe = animate ? 0 : Infinity, lastEnd = 0, pixelK = 0;
     const draw = () => {
       const box = el.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -106,10 +106,11 @@
       ctx.fillStyle = '#ffffff';
       // One continuous sweep left to right: the smooth start hands over to pixels gradually.
       const textEnd = Math.min(W, Math.ceil(ox + octx.measureText(text).width));
-      const smoothEnd = ox + (textEnd - ox) * smooth;                  // this part stays smooth
+      const animating = animate && wipe < Infinity;
+      const smoothEnd = ox + (textEnd - ox) * (animating ? 0 : smooth);   // during the intro nothing is smooth
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, smoothEnd, H); ctx.clip();
       ctx.drawImage(off, 0, 0); ctx.restore();
-      const maxBlock = maxBlockPx || Math.max(3, Math.round(fontPx * 0.035));
+      const maxBlock = animating ? Math.round(4 + 14 * pixelK) : (maxBlockPx || Math.max(3, Math.round(fontPx * 0.035)));
       const span = Math.max(1, textEnd - smoothEnd);
       let x = Math.floor(smoothEnd);
       while (x < textEnd) {
@@ -136,9 +137,11 @@
       const t0 = performance.now();
       (function step(now) {
         const k = Math.min(1, (now - t0) / 1100);
-        wipe = Math.ceil((k * (lastEnd + 8)) / 6) * 6;          // stepped in whole pixel blocks
+        const kq = Math.floor(k * 9) / 9;                       // ticks in 9 discrete steps
+        pixelK = 1 - kq;                                        // blocks start large and resolve
+        wipe = Math.ceil((kq * (lastEnd + 8)) / 6) * 6;
         draw();
-        if (k < 1) requestAnimationFrame(step); else { wipe = Infinity; draw(); }
+        if (k < 1) requestAnimationFrame(step); else { wipe = Infinity; pixelK = 0; draw(); }
       })(t0);
     }
     window.addEventListener('resize', draw);
