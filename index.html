@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>planeta — portfolio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: { ink: '#0c0c0c' },
+      fontFamily: { pixel: ['"Minecraft Five v2"', '"Press Start 2P"', 'ui-monospace', 'monospace'] },
+    } } };
+  </script>
+  <style>
+    .stage { position: relative; width: 100%; max-width: 100%; aspect-ratio: 3955 / 2214; container-type: inline-size; }
+    .abs { position: absolute; }
+    .cube1, .cube2 { overflow: visible; }
+    .cube1 svg, .cube2 svg { width: 100%; height: 100%; display: block; }
+    .grid-wrap { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(53, 1fr); gap: 0.6%; overflow: hidden; }
+    .grid-wrap > div { display: grid; grid-template-rows: repeat(7, 1fr); gap: 6%; }
+    .grid-wrap span { display: block; width: 100%; height: 100%; }
+    .waves-page { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  </style>
+</head>
+<body class="m-0 bg-ink font-pixel text-white antialiased" style="background:#0c0c0c;color:#fff">
+  <main id="top" class="relative">
+    <canvas id="waves" class="waves-page" aria-hidden="true"></canvas>
+    <section id="hero" data-waves="0.02,0.12;0.92,0.92" class="stage"><p class="abs m-0 leading-none whitespace-pre-wrap text-white" style="left:23.0847%;top:30.6685%;width:6.4223%;font-size:3.5219cqw;line-height:4.9307cqw">i’m</p><h1 class="abs m-0 leading-none whitespace-pre-wrap text-white" style="left:22.6802%;top:31.3911%;width:54.6650%;font-size:9.2945cqw;line-height:13.0123cqw">planeta</h1></section>
+    <section id="about" data-waves="0.9,0.1;0.1,0.92" class="stage"><h2 class="abs m-0 leading-none whitespace-pre-wrap text-white" style="left:4.4753%;top:7.8139%;width:45.5373%;font-size:7.2277cqw;line-height:10.1188cqw">about me</h2><p class="abs m-0 leading-none whitespace-pre-wrap text-white" style="left:4.4753%;top:24.2999%;width:71.8331%;font-size:2.7486cqw;line-height:3.8480cqw">i live in poland, i love creating websites and bots. but my main hobby is designing:)</p><div class="abs cube1" style="left:49.2541%;top:10.7046%;width:8.9760%;height:16.0343%"><svg viewBox="0 0 355.01 355.01" aria-hidden="true"><path d="M39.6384 40.6541L39.6384 0L243.822 0L243.822 40.6541L283 40.6541L283 236.82L243.822 236.82L243.822 283L39.6384 283L39.6384 236.82L0 236.82L0 40.6541L39.6384 40.6541Z" fill="#ffffff" transform="translate(0.00 0.00)"/><rect class="eye" x="99.64" y="119.88" width="59.40" height="84.86" fill="#0c0c0c"/><rect class="eye" x="192.15" y="149.06" width="59.40" height="84.86" fill="#0c0c0c"/></svg></div></section>
+    <section id="github" data-waves="0.03,0.1;0.95,0.9" class="stage"><h2 class="abs m-0 leading-none whitespace-pre-wrap text-white" style="left:42.8066%;top:6.2331%;width:49.5828%;font-size:7.2277cqw;line-height:10.1188cqw">my github</h2><p class="abs m-0 leading-none whitespace-pre-wrap text-white" style="left:42.8066%;top:21.5899%;width:57.1934%;font-size:2.4854cqw;line-height:3.4796cqw">on github i have my projects such as crussty, a platform to inject native rust (or any language) to java process, for optimizations.</p><div class="abs" style="left:4.8040%;top:51.4905%;width:35.8534%;height:36.3144%"><div id="contrib" class="grid-wrap"></div></div><div class="abs cube2" style="left:35.2718%;top:37.6242%;width:7.9140%;height:14.1373%"><svg viewBox="0 0 312.53 312.53" aria-hidden="true"><path d="M39.6384 40.6541L39.6384 0L243.822 0L243.822 40.6541L283 40.6541L283 236.82L243.822 236.82L243.822 283L39.6384 283L39.6384 236.82L0 236.82L0 40.6541L39.6384 40.6541Z" fill="#ffffff" transform="translate(0.00 0.00)"/><rect x="88.46" y="163.88" width="107.57" height="137.60" fill="#0c0c0c"/><rect x="70.24" y="78.85" width="171.61" height="104.48" fill="#0c0c0c"/><rect x="105.80" y="63.17" width="94.53" height="135.17" fill="#0c0c0c"/><rect x="103.37" y="30.81" width="32.80" height="56.65" fill="#0c0c0c"/><rect x="183.88" y="39.76" width="32.80" height="56.65" fill="#0c0c0c"/><rect x="61.73" y="204.08" width="41.97" height="41.97" fill="#0c0c0c"/><rect x="28.16" y="162.11" width="41.97" height="41.97" fill="#0c0c0c"/></svg></div></section>
+  </main>
+  <script src="script.js?v=1794934224" defer></script>
+</body>
+</html>
