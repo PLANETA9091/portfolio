@@ -331,8 +331,9 @@
       float xm = uMouse.x / uRes.x;
       for (int i = 0; i < 3; i++) {
         vec4 r = uRib[i];
-        float yb = r.x + r.y * sin(x * 6.2831 * 0.9 + uT * 0.35 + r.z) + r.y * 0.25 * sin(x * 6.2831 * 2.3 - uT * 0.2 + r.z * 1.7);
-        float ybm = r.x + r.y * sin(xm * 6.2831 * 0.9 + uT * 0.35 + r.z) + r.y * 0.25 * sin(xm * 6.2831 * 2.3 - uT * 0.2 + r.z * 1.7);
+        float kf = mix(1.0, 2.1, r.w), af = mix(1.0, 0.55, r.w);       // GitHub's ribbon is faster and tighter
+        float yb = r.x + r.y * af * sin(x * 6.2831 * 0.9 * kf + uT * 0.35 + r.z) + r.y * af * 0.25 * sin(x * 6.2831 * 2.3 * kf - uT * 0.2 + r.z * 1.7);
+        float ybm = r.x + r.y * af * sin(xm * 6.2831 * 0.9 * kf + uT * 0.35 + r.z) + r.y * af * 0.25 * sin(xm * 6.2831 * 2.3 * kf - uT * 0.2 + r.z * 1.7);
         // how strongly this ribbon is connected to the cursor: it must be near it vertically
         float link = exp(-pow((uMouse.y - ybm) / (uR * 0.6), 2.0));
         // a narrow thread bends the ribbon up to the cursor
@@ -343,7 +344,7 @@
         float ring = exp(-pow(d / (uTh * 2.1), 2.0)) * 0.22;
         vec3 above = mix(vec3(1.0, 0.22, 0.08), vec3(1.0, 0.82, 0.30), smoothstep(-uTh * 1.1, -uTh * 0.1, d));
         vec3 below = mix(vec3(0.35, 0.92, 1.0), vec3(0.25, 0.42, 1.0), smoothstep(uTh * 0.1, uTh * 1.1, d));
-        vec3 spec = d < 0.0 ? above : below;
+        vec3 spec = ((d < 0.0) != (r.w > 0.5)) ? above : below;   // GitHub's ribbon runs the other colour order
         float fade = max(smoothstep(0.42, 0.04, x), smoothstep(0.58, 0.96, x));
         sum += (spec * (halo * 0.95 + ring) + vec3(1.0) * core * 1.1) * fade;
         // the connecting thread: a bright line from the ribbon to the cursor
@@ -407,7 +408,7 @@
       secs.slice(0, 3).forEach((sec, i) => {
         const b = sec.getBoundingClientRect();
         const top = (b.top - mb.top) * dpr, h = b.height * dpr;
-        ribbons.set([top + h * 0.55, h * 0.24, i * 2.1, 0], i * 4);
+        ribbons.set([top + h * 0.55, h * 0.24, i * 2.1, i === 2 ? 1 : 0], i * 4);   // third section (GitHub) uses the variant
       });
       gl.uniform4fv(uRib, ribbons);
     }
