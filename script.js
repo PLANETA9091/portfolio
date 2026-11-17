@@ -141,7 +141,7 @@
         float cr = cos(-uRot), sr = sin(-uRot);
         p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
         p = vec2(p.x * (1.0 - 0.3 * uSel), p.y / (1.0 + 1.2 * uSel));   // stretched while selecting
-        p = vec2(p.x * (1.0 - 0.4 * uEdge.x), p.y * (1.0 - 0.4 * uEdge.y));   // flattens against the edge it presses
+        p = vec2(p.x * (1.0 - 0.6 * uEdge.x), p.y * (1.0 - 0.6 * uEdge.y));   // compresses against the edge it presses
         float sp = length(uVel);                              // stretch along the motion, squash across it
         if (sp > 0.01) {
           vec2 dir = uVel / sp, perp = vec2(-dir.y, dir.x);
@@ -214,7 +214,11 @@
       const selecting = dragging || (window.getSelection && window.getSelection().toString().length > 0);
       sel += ((selecting ? 1 : 0) - sel) * 0.15;
       gl.uniform1f(U.sel, sel);
-      edgeX = 0; edgeY = 0;                                  // no edge transform
+      // physical squash: the part of the splat that would overlap the edge compresses against it
+      const R = 90 * scale;
+      const penX = Math.max(0, R - cx) + Math.max(0, R - (window.innerWidth - cx));
+      const penY = Math.max(0, R - cy) + Math.max(0, R - (window.innerHeight - cy));
+      edgeX = Math.min(1, penX / R); edgeY = Math.min(1, penY / R);
       gl.uniform2f(U.edge, edgeX, edgeY);
       window.planetaCursor.x = cx; window.planetaCursor.y = cy;
       gl.viewport(0, 0, c.width, c.height);
