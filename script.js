@@ -48,25 +48,25 @@
       const img = octx.getImageData(0, 0, W, H).data;
       ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = '#ffffff';
-      for (let i = 0; i < text.length; i++) {
-        const xs = Math.floor(ox + octx.measureText(text.slice(0, i)).width);
-        const xe = Math.ceil(ox + octx.measureText(text.slice(0, i + 1)).width);
-        if (text[i] === ' ') continue;
-        const block = i < 3 ? 1 : Math.min(5, Math.max(2, Math.round(1 + (i - 2) * fontPx * 0.02)));   // capped so it stays readable
-        const drop = Math.min(0.12, Math.max(0, (i - 3) * 0.03));                             // few missing pixels
-        if (block === 1) {                                   // smooth: draw this letter as-is
-          ctx.save(); ctx.beginPath(); ctx.rect(xs, 0, xe - xs, H); ctx.clip();
-          ctx.drawImage(off, 0, 0); ctx.restore();
-          continue;
-        }
+      // One continuous sweep left to right: the smooth start hands over to pixels gradually.
+      const textEnd = Math.min(W, Math.ceil(ox + octx.measureText(text).width));
+      const smoothEnd = ox + (textEnd - ox) * 0.22;                    // this part stays smooth
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, smoothEnd, H); ctx.clip();
+      ctx.drawImage(off, 0, 0); ctx.restore();
+      const maxBlock = Math.max(3, Math.round(fontPx * 0.035));
+      const span = Math.max(1, textEnd - smoothEnd);
+      let x = Math.floor(smoothEnd);
+      while (x < textEnd) {
+        const t = Math.min(1, (x - smoothEnd) / span);                 // 0 at the smooth edge, 1 at the end
+        const block = Math.max(1, Math.round(1 + t * maxBlock));       // block size grows continuously
+        const drop = t * 0.22;                                         // missing pixels increase with it
         for (let by = 0; by < H; by += block) {
-          for (let bx = xs; bx < xe; bx += block) {
-            const cx = Math.min(W - 1, bx + (block >> 1)), cy = Math.min(H - 1, by + (block >> 1));
-            if (img[(cy * W + cx) * 4 + 3] < 128) continue;
-            if (seeded(i, bx, by) < drop) continue;
-            ctx.fillRect(bx, by, block, block);
-          }
+          const cx = Math.min(W - 1, x + (block >> 1)), cy = Math.min(H - 1, by + (block >> 1));
+          if (img[(cy * W + cx) * 4 + 3] < 128) continue;
+          if (seeded(7, x, by) < drop) continue;
+          ctx.fillRect(x, by, block, block);
         }
+        x += block;
       }
     };
     draw();
