@@ -417,7 +417,7 @@
         vec3 below = mix(vec3(0.35, 0.92, 1.0), vec3(0.25, 0.42, 1.0), smoothstep(uTh * 0.1, uTh * 1.1, d));
         vec3 spec = d < 0.0 ? above : below;
         if (isS > 0.5) spec = mix(vec3(0.25, 1.0, 0.5), vec3(0.6, 0.95, 0.9), smoothstep(-uTh, uTh, d));   // green scan tint
-        if (isA > 0.5) spec = mix(vec3(1.0, 0.45, 0.72), vec3(0.62, 0.5, 1.0), smoothstep(-uTh, uTh, d));   // about: rose to violet
+        if (isA > 0.5) spec = mix(vec3(0.85, 0.93, 1.0), vec3(0.7, 0.72, 0.8), smoothstep(-uTh, uTh, d));   // about: cool silver-white
         float fade = max(smoothstep(0.42, 0.04, x), smoothstep(0.58, 0.96, x));
         sum += (spec * (halo * 0.95 + ring) + vec3(1.0) * core * 1.1) * fade;
         if (isS > 0.5) {
