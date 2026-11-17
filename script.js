@@ -132,7 +132,9 @@
       uniform float uSeed;    // spike layout
       uniform vec2 uVel;      // cursor velocity, css px per frame
       uniform float uSel;     // 1 while selecting text or dragging: the splat stretches
-      uniform vec2 uEdge;     // 0..1 proximity to the left/right and top/bottom edges: the splat squashes
+      uniform vec2 uEdge;     // unused (kept for the squash off)
+      uniform vec2 uCenter;   // cursor, css px
+      uniform vec2 uView;     // viewport, css px
       float hash(float n){ return fract(sin(n * 12.9898 + uSeed * 78.233) * 43758.5453); }
       void main(){
         vec2 uv = gl_FragCoord.xy / uRes;
@@ -157,6 +159,15 @@
           float fk = float(k);
           float ak = hash(fk) * 6.2831853;
           float lk = 0.45 + 0.5 * hash(fk + 7.0);
+          // a spike that would leave the viewport folds inward, so the splat's tips stay on screen
+          vec2 dirW = vec2(cos(ak + uRot), sin(ak + uRot));
+          float reach = lk * 90.0 * uScale;
+          vec2 tip = uCenter + dirW * reach;
+          vec2 over = max(vec2(0.0), tip - uView) + max(vec2(0.0), -tip);
+          float fold = clamp((over.x + over.y) / reach, 0.0, 1.0);
+          vec2 inward = normalize(uView * 0.5 - uCenter + vec2(0.001));
+          vec2 dirF = normalize(mix(dirW, inward, fold));
+          ak = atan(dirF.y, dirF.x) - uRot;
           float d = abs(mod(a - ak + 3.14159265, 6.2831853) - 3.14159265);
           float w = 0.09 * (1.0 - r / lk);
           if (r < lk && d * r < w) ink = 1.0;
@@ -180,6 +191,7 @@
       res: gl.getUniformLocation(pr, 'uRes'), g: gl.getUniformLocation(pr, 'uG'),
       scale: gl.getUniformLocation(pr, 'uScale'), rot: gl.getUniformLocation(pr, 'uRot'),
       seed: gl.getUniformLocation(pr, 'uSeed'), vel: gl.getUniformLocation(pr, 'uVel'),
+      center: gl.getUniformLocation(pr, 'uCenter'), view: gl.getUniformLocation(pr, 'uView'),
       sel: gl.getUniformLocation(pr, 'uSel'), edge: gl.getUniformLocation(pr, 'uEdge'),
     };
     gl.uniform2f(U.res, c.width, c.height);
@@ -214,11 +226,9 @@
       const selecting = dragging || (window.getSelection && window.getSelection().toString().length > 0);
       sel += ((selecting ? 1 : 0) - sel) * 0.15;
       gl.uniform1f(U.sel, sel);
-      // physical squash: the part of the splat that would overlap the edge compresses against it
-      const R = 90 * scale;
-      const penX = Math.max(0, R - cx) + Math.max(0, R - (window.innerWidth - cx));
-      const penY = Math.max(0, R - cy) + Math.max(0, R - (window.innerHeight - cy));
-      edgeX = Math.min(1, penX / R); edgeY = Math.min(1, penY / R);
+      edgeX = 0; edgeY = 0;
+      gl.uniform2f(U.center, cx, cy);
+      gl.uniform2f(U.view, window.innerWidth, window.innerHeight);
       gl.uniform2f(U.edge, edgeX, edgeY);
       window.planetaCursor.x = cx; window.planetaCursor.y = cy;
       gl.viewport(0, 0, c.width, c.height);
