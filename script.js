@@ -77,6 +77,70 @@
   glitchText(document.querySelector('#about h2'), false);
   glitchText(document.querySelector('#github h2'), false);
 
+  // ---------- Custom cursor: a pixel ink splat that grows on hover and transforms on click ----------
+  (function customCursor() {
+    if (!window.matchMedia('(pointer: fine)').matches || reduceMotion) return;
+    const style = document.createElement('style');
+    style.textContent = 'html.custom-cursor, html.custom-cursor * { cursor: none !important; }';
+    document.head.appendChild(style);
+    document.documentElement.classList.add('custom-cursor');
+
+    const SIZE = 180, G = 45, CELL = 4;                       // canvas px, grid cells, cell px
+    const c = document.createElement('canvas');
+    c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = `position:fixed;left:0;top:0;width:${SIZE}px;height:${SIZE}px;pointer-events:none;z-index:9999`;
+    document.body.appendChild(c);
+    const ctx = c.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = SIZE * dpr; c.height = SIZE * dpr;
+
+    function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    // A splat: a dense core with tapering spikes, drawn on the pixel grid.
+    function makeSplat(seed) {
+      const r = rng(seed), cells = new Map();
+      const put = (x, y) => cells.set(x + ',' + y, [x, y]);
+      for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (x * x + y * y <= 36 - r() * 6) put(x, y);
+      const spikes = 5 + Math.floor(r() * 3);
+      for (let k = 0; k < spikes; k++) {
+        const a = r() * Math.PI * 2, len = 10 + Math.floor(r() * 10);
+        for (let t = 0; t <= len; t++) {
+          const rad = 5 + t, x = Math.round(Math.cos(a) * rad), y = Math.round(Math.sin(a) * rad);
+          put(x, y);
+          const w = Math.round((1 - t / len) * 2);
+          for (let q = 1; q <= w; q++) { put(x + Math.round(-Math.sin(a) * q), y + Math.round(Math.cos(a) * q)); }
+        }
+      }
+      return [...cells.values()];
+    }
+    let splat = makeSplat(1 + Math.floor(Math.random() * 1e6));
+    let mx = -999, my = -999, cx = mx, cy = my;
+    let scale = 1, targetScale = 1, pulse = 0, rot = 0, spin = 0.004;
+
+    window.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; });
+    document.addEventListener('pointerover', (e) => { if (e.target.closest && e.target.closest('a, button, [role="button"], input, textarea')) targetScale = 1.5; });
+    document.addEventListener('pointerout', (e) => { if (e.target.closest && e.target.closest('a, button, [role="button"], input, textarea')) targetScale = 1; });
+    window.addEventListener('pointerdown', () => { splat = makeSplat(Math.floor(Math.random() * 1e9)); pulse = 1; spin = (Math.random() < 0.5 ? -1 : 1) * 0.16; targetScale = 2; });
+    window.addEventListener('pointerup', () => { targetScale = 1.2; });
+
+    (function frame() {
+      cx += (mx - cx) * 0.35; cy += (my - cy) * 0.35;
+      pulse *= 0.9;
+      scale += (targetScale + pulse * 0.6 - scale) * 0.2;
+      spin *= 0.97; rot += spin + 0.002;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, SIZE, SIZE);
+      ctx.fillStyle = '#ffffff';
+      const cs = CELL * scale, c0 = SIZE / 2;
+      const co = Math.cos(rot), si = Math.sin(rot);
+      for (const [x, y] of splat) {
+        const rx = x * co - y * si, ry = x * si + y * co;
+        ctx.fillRect(c0 + rx * cs - cs / 2, c0 + ry * cs - cs / 2, cs, cs);
+      }
+      c.style.transform = `translate(${(cx - SIZE / 2).toFixed(1)}px, ${(cy - SIZE / 2).toFixed(1)}px)`;
+      requestAnimationFrame(frame);
+    })();
+  })();
+
   // The cube's eyes follow the cursor.
   if (!reduceMotion) {
     document.querySelectorAll('.cube1').forEach((host) => {
