@@ -24,6 +24,10 @@
     if (!el) return;
     const text = el.textContent;
     el.style.color = 'transparent';
+    el.style.left = '50%';                       // centred on the hero
+    el.style.transform = 'translateX(-50%)';
+    el.style.width = 'max-content';
+    el.style.whiteSpace = 'nowrap';
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none';
@@ -40,16 +44,17 @@
       const octx = off.getContext('2d');
       octx.font = `italic 400 ${fontPx}px "Times New Roman", Georgia, serif`;
       octx.textBaseline = 'top'; octx.fillStyle = '#fff';
-      octx.fillText(text, 0, 0);
+      const ox = Math.max(0, (W - octx.measureText(text).width) / 2);   // centre the text in its box
+      octx.fillText(text, ox, 0);
       const img = octx.getImageData(0, 0, W, H).data;
       ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = '#ffffff';
       for (let i = 0; i < text.length; i++) {
-        const xs = Math.floor(ctx.measureText ? octx.measureText(text.slice(0, i)).width : 0);
-        const xe = i + 1 < text.length ? Math.floor(octx.measureText(text.slice(0, i + 1)).width) : W;
+        const xs = Math.floor(ox + octx.measureText(text.slice(0, i)).width);
+        const xe = Math.ceil(ox + octx.measureText(text.slice(0, i + 1)).width);
         if (text[i] === ' ') continue;
-        const block = i < 2 ? 1 : Math.max(2, Math.round(1 + (i - 1) * fontPx * 0.05));   // grows along the word
-        const drop = Math.min(0.55, Math.max(0, (i - 2) * 0.09));                          // missing pixels grow too
+        const block = i < 3 ? 1 : Math.min(5, Math.max(2, Math.round(1 + (i - 2) * fontPx * 0.02)));   // capped so it stays readable
+        const drop = Math.min(0.12, Math.max(0, (i - 3) * 0.03));                             // few missing pixels
         if (block === 1) {                                   // smooth: draw this letter as-is
           ctx.save(); ctx.beginPath(); ctx.rect(xs, 0, xe - xs, H); ctx.clip();
           ctx.drawImage(off, 0, 0); ctx.restore();
