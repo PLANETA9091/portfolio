@@ -406,7 +406,7 @@
         float yb = r.x + r.y * af * sin(x * 6.2831 * 0.9 * kf + uT * 0.35 + r.z) + r.y * af * 0.25 * sin(x * 6.2831 * 2.3 * kf - uT * 0.2 + r.z * 1.7);
         float ybm = r.x + r.y * af * sin(xm * 6.2831 * 0.9 * kf + uT * 0.35 + r.z) + r.y * af * 0.25 * sin(xm * 6.2831 * 2.3 * kf - uT * 0.2 + r.z * 1.7);
         // how strongly this ribbon is connected to the cursor: it must be near it vertically
-        float link = exp(-pow((uMouse.y - ybm) / (uR * 0.6), 2.0));
+        float link = exp(-pow((uMouse.y - ybm) / (uR * 2.2), 2.0));   // the thread reaches the ribbon from farther away
         // a narrow thread bends the ribbon up to the cursor
         float yc = yb;                                              // the ribbon itself does not bend
         float d = px.y - yc;
