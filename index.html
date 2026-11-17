@@ -80,6 +80,10 @@
     .email-btn:hover > span { background: #ffffff; color: #0c0c0c; }
     .email-btn:hover > span svg { transform: translateX(4px); }
     .email-btn:hover { transform: translateY(-2px); }
+    .px-reveal { clip-path: inset(0 100% 0 0); }
+    .px-reveal.is-in { animation: px-reveal 720ms steps(10, end) forwards; }
+    @keyframes px-reveal { to { clip-path: inset(0 0 0 0); } }
+    @media (prefers-reduced-motion: reduce) { .px-reveal { clip-path: none; } .px-reveal.is-in { animation: none; } }
   </style>
 </head>
 <body class="m-0 bg-ink font-pixel text-white antialiased" style="background:#0c0c0c;color:#fff">

@@ -133,29 +133,6 @@
   glitchText(document.querySelector('#github .about-title'), false, 0.85, 2);
   glitchText(document.querySelector('#pentest .about-title'), false, 0.85, 2);
 
-  // ---------- Smooth scrolling: wheel input eases toward its target (mouse users only) ----------
-  (function smoothScroll() {
-    if (reduceMotion || !window.matchMedia('(pointer: fine)').matches) return;
-    let target = window.scrollY, current = window.scrollY, running = false, animating = false;
-    const maxScroll = () => document.documentElement.scrollHeight - window.innerHeight;
-    function tick() {
-      current += (target - current) * 0.12;
-      animating = true;
-      window.scrollTo(0, current);
-      if (Math.abs(target - current) > 0.5) { requestAnimationFrame(tick); return; }
-      window.scrollTo(0, target); running = false; animating = false;
-    }
-    window.addEventListener('wheel', (e) => {
-      if (e.ctrlKey) return;                                    // keep pinch-zoom alone
-      e.preventDefault();
-      const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1;
-      target = Math.max(0, Math.min(maxScroll(), target + e.deltaY * unit));
-      if (!running) { running = true; current = window.scrollY; requestAnimationFrame(tick); }
-    }, { passive: false });
-    // Keep the target in sync when the page scrolls some other way (keys, scrollbar, anchors).
-    window.addEventListener('scroll', () => { if (!animating && !running) target = window.scrollY; });
-  })();
-
   // ---------- Link hover: pixel ink spreads from the cursor and covers the whole link ----------
   (function linkInk() {
     if (!window.matchMedia('(pointer: fine)').matches || reduceMotion) return;
@@ -209,6 +186,18 @@
       cancelAnimationFrame(raf); raf = requestAnimationFrame(paint);
     });
     window.addEventListener('scroll', () => { if (el) { box = el.getBoundingClientRect(); place(); } }, { passive: true });
+  })();
+
+  // ---------- Pixel reveal: blocks of content step into view as they scroll on screen ----------
+  (function pixelReveal() {
+    const sel = '#about .about-head, #about .about-text, #github .about-head, #github .about-text, #github .gh-link, #github .gh-block, #pentest .about-head, #pentest .about-text, #pentest .skills, #contact .email-btn';
+    const els = Array.from(document.querySelectorAll(sel));
+    if (!els.length || reduceMotion || !('IntersectionObserver' in window)) return;
+    els.forEach((el) => el.classList.add('px-reveal'));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
+    }, { threshold: 0.2 });
+    els.forEach((el) => io.observe(el));
   })();
 
   // ---------- Custom cursor: a 100% pixelated ink splat, drawn by a WebGL shader ----------
