@@ -72,7 +72,7 @@
 
   // Hero type in the reference style: the first letters are smooth italic serif, and each following
   // letter is progressively pixelated and broken up, so the word degrades from left to right.
-  function glitchText(el, centered = true, smooth = 0.22, maxBlockPx = 0) {
+  function glitchText(el, centered = true, smooth = 0.22, maxBlockPx = 0, animate = false) {
     if (!el) return;
     const text = el.textContent;
     el.style.color = 'transparent';
@@ -88,6 +88,7 @@
     el.appendChild(canvas);
     const ctx = canvas.getContext('2d');
     const seeded = (i, x, y) => { const v = Math.sin(i * 127.1 + x * 311.7 + y * 74.7) * 43758.5453; return v - Math.floor(v); };
+    let wipe = animate ? 0 : Infinity, lastEnd = 0;
     const draw = () => {
       const box = el.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -123,12 +124,27 @@
         }
         x += block;
       }
+      lastEnd = textEnd;
+      if (wipe < Infinity) {                                   // the wipe hides what has not appeared yet
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillRect(wipe, 0, W, H);
+        ctx.globalCompositeOperation = 'source-over';
+      }
     };
     draw();
+    if (animate && !reduceMotion) {
+      const t0 = performance.now();
+      (function step(now) {
+        const k = Math.min(1, (now - t0) / 1100);
+        wipe = Math.ceil((k * (lastEnd + 8)) / 6) * 6;          // stepped in whole pixel blocks
+        draw();
+        if (k < 1) requestAnimationFrame(step); else { wipe = Infinity; draw(); }
+      })(t0);
+    }
     window.addEventListener('resize', draw);
   }
-  glitchText(document.querySelector('#hero h1'));
-  glitchText(document.querySelector('#hero p'));
+  glitchText(document.querySelector('#hero h1'), true, 0.22, 0, true);
+  glitchText(document.querySelector('#hero p'), true, 0.22, 0, true);
   glitchText(document.querySelector('#about .about-title'), false, 0.85, 2);   // gentler, so it stays readable
   glitchText(document.querySelector('#github .about-title'), false, 0.85, 2);
   glitchText(document.querySelector('#pentest .about-title'), false, 0.85, 2);
@@ -186,6 +202,29 @@
       cancelAnimationFrame(raf); raf = requestAnimationFrame(paint);
     });
     window.addEventListener('scroll', () => { if (el) { box = el.getBoundingClientRect(); place(); } }, { passive: true });
+  })();
+
+  // ---------- Smooth scrolling: wheel input eases toward its target (mouse users only) ----------
+  (function smoothScroll() {
+    if (reduceMotion || !window.matchMedia('(pointer: fine)').matches) return;
+    let target = window.scrollY, current = window.scrollY, running = false, animating = false;
+    const maxScroll = () => document.documentElement.scrollHeight - window.innerHeight;
+    function tick() {
+      current += (target - current) * 0.12;
+      animating = true;
+      window.scrollTo(0, current);
+      if (Math.abs(target - current) > 0.5) { requestAnimationFrame(tick); return; }
+      window.scrollTo(0, target); running = false; animating = false;
+    }
+    window.addEventListener('wheel', (e) => {
+      if (e.ctrlKey) return;                                    // keep pinch-zoom alone
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1;
+      target = Math.max(0, Math.min(maxScroll(), target + e.deltaY * unit));
+      if (!running) { running = true; current = window.scrollY; requestAnimationFrame(tick); }
+    }, { passive: false });
+    // Keep the target in sync when the page scrolls some other way (keys, scrollbar, anchors).
+    window.addEventListener('scroll', () => { if (!animating && !running) target = window.scrollY; });
   })();
 
   // ---------- Pixel reveal: blocks of content step into view as they scroll on screen ----------
