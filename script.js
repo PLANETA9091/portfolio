@@ -137,7 +137,7 @@
       void main(){
         vec2 uv = gl_FragCoord.xy / uRes;
         uv = (floor(uv * uG) + 0.5) / uG;                     // 100% pixelated: snap to the grid
-        vec2 p = (uv - 0.5) * 2.0 / uScale;
+        vec2 p = (uv - 0.5) * 4.0 / uScale;                    // canvas is 2x, so the shape keeps its size
         float cr = cos(-uRot), sr = sin(-uRot);
         p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
         p = vec2(p.x * (1.0 - 0.3 * uSel), p.y / (1.0 + 1.2 * uSel));   // stretched while selecting
