@@ -112,7 +112,7 @@
     document.head.appendChild(style);
     document.documentElement.classList.add('custom-cursor');
 
-    const SIZE = 180, GRID = 45;                               // canvas css px, pixel grid cells
+    const SIZE = 360, GRID = 90;                               // canvas css px, pixel grid cells (same pixel size, more room)
     const c = document.createElement('canvas');
     c.setAttribute('aria-hidden', 'true');
     c.style.cssText = `position:fixed;left:0;top:0;width:${SIZE}px;height:${SIZE}px;pointer-events:none;z-index:9999`;
