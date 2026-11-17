@@ -396,7 +396,7 @@
       px = (floor(px / uCell) + 0.5) * uCell;                     // snapped to the grid, so the thread steps
       float x = px.x / uRes.x;
       vec3 sum = vec3(0.0);
-      float xm = uMouse.x / uRes.x;
+      float xm = ((floor(uMouse.x / uCell) + 0.5) * uCell) / uRes.x;   // anchor on the same pixel grid as the ribbon
       for (int i = 0; i < 4; i++) {
         vec4 r = uRib[i];
         // variants: 0 base (hero), 1 github (faster), 2 scan (fast, tight), 3 about (slow, large)
@@ -441,7 +441,10 @@
         float core2 = exp(-pow(dseg / (uTh * 0.35 * taper), 2.0)) * link;
         float beam = exp(-pow(dseg / (uTh * 1.5 * taper), 2.0)) * link;   // soft light halo
         // coloured like the ribbon: warm where it leaves the ribbon, cool toward the cursor
-        vec3 beamCol = mix(vec3(1.0, 0.42, 0.16), vec3(0.35, 0.9, 1.0), t);
+        vec3 bodyCol = (uMouse.y < ybm) ? vec3(1.0, 0.5, 0.2) : vec3(0.3, 0.7, 1.0);   // the ribbon's own colour on that side
+        if (isS > 0.5) bodyCol = vec3(0.3, 1.0, 0.55);
+        if (isA > 0.5) bodyCol = vec3(0.8, 0.9, 1.0);
+        vec3 beamCol = mix(bodyCol, vec3(1.0, 0.98, 0.94), t);   // matches the ribbon at the anchor, whitens toward the cursor
         sum += beamCol * (core2 * 0.3 + beam * 0.15);
       }
       sum *= 1.0 + infl * 1.4;                                     // brighter near the cursor
