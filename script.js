@@ -18,6 +18,32 @@
     }
   })();
 
+  // Icons drop in from above with gravity and bounce onto their Figma positions.
+  function dropIn(el) {
+    if (!el) return;
+    const h = el.getBoundingClientRect().height || 200;
+    const startY = -Math.max(260, window.innerHeight * 0.7);
+    const g = Math.max(1800, h * 12);   // gravity, px/s²
+    const restitution = 0.42;
+    let y = startY, v = 0, bounces = 0, last = performance.now();
+    el.style.transform = `translateY(${y.toFixed(2)}px)`;
+    if (reduceMotion) { el.style.transform = 'none'; return; }
+    (function frame(now) {
+      const dt = Math.min(0.033, (now - last) / 1000);
+      last = now;
+      v += g * dt;
+      y += v * dt;
+      if (y > 0) {                       // hit the landing spot
+        y = 0; v = -v * restitution; bounces++;
+        if (Math.abs(v) < g * 0.04 || bounces >= 4) { el.style.transform = 'none'; return; }
+      }
+      el.style.transform = `translateY(${y.toFixed(2)}px)`;
+      requestAnimationFrame(frame);
+    })(last);
+  }
+  dropIn(document.querySelector('.cube1'));
+  dropIn(document.querySelector('.cube2'));
+
   // The cube's eyes follow the cursor.
   if (!reduceMotion) {
     document.querySelectorAll('.cube1').forEach((host) => {
