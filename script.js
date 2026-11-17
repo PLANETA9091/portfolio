@@ -89,6 +89,7 @@
     const ctx = canvas.getContext('2d');
     const seeded = (i, x, y) => { const v = Math.sin(i * 127.1 + x * 311.7 + y * 74.7) * 43758.5453; return v - Math.floor(v); };
     let wipe = animate ? 0 : Infinity, lastEnd = 0, pixelK = 0;
+    let lastImg = null, lastW = 0, lastH = 0, mouse = null, scheduled = false;
     const draw = () => {
       const box = el.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -131,7 +132,33 @@
         ctx.fillRect(wipe, 0, W, H);
         ctx.globalCompositeOperation = 'source-over';
       }
+      lastImg = img; lastW = W; lastH = H;
+      // cursor lens: the text under the pointer breaks into pixel blocks
+      if (mouse && wipe === Infinity && !(animate && pixelK > 0)) {
+        const dpr2 = Math.min(window.devicePixelRatio || 1, 2);
+        const R = 90 * dpr2, B = Math.max(4, Math.round(6 * dpr2));
+        // blocks join the lens by distance plus a per-block offset, so the edge is ragged and pixel-stepped
+        ctx.fillStyle = '#ffffff';
+        const x0 = Math.max(0, Math.floor((mouse.x - R) / B) * B), x1 = Math.min(W, mouse.x + R);
+        const y0 = Math.max(0, Math.floor((mouse.y - R) / B) * B), y1 = Math.min(H, mouse.y + R);
+        for (let by = y0; by < y1; by += B) for (let bx = x0; bx < x1; bx += B) {
+          const bcx = bx + B / 2, bcy = by + B / 2;
+          const jitter = (seeded(bx / B, by / B) - 0.5) * B * 3;
+          if (Math.hypot(bcx - mouse.x, bcy - mouse.y) > R + jitter) continue;
+          ctx.clearRect(bx, by, B, B);
+          const cx = Math.min(W - 1, bx + (B >> 1)), cy = Math.min(H - 1, by + (B >> 1));
+          if (img[(cy * W + cx) * 4 + 3] > 127) ctx.fillRect(bx, by, B, B);
+        }
+      }
     };
+    if (!reduceMotion) {
+      window.addEventListener('pointermove', (e) => {
+        const b = el.getBoundingClientRect(), dpr3 = Math.min(window.devicePixelRatio || 1, 2), R = 90;
+        const inside = e.clientX > b.left - R && e.clientX < b.right + R && e.clientY > b.top - R && e.clientY < b.bottom + R;
+        mouse = inside ? { x: (e.clientX - b.left) * dpr3, y: (e.clientY - b.top) * dpr3 } : null;
+        if (!scheduled) { scheduled = true; requestAnimationFrame(() => { scheduled = false; draw(); }); }
+      });
+    }
     draw();
     if (animate && !reduceMotion) {
       const t0 = performance.now();
