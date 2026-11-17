@@ -188,7 +188,7 @@
 
     let mx = -999, my = -999, cx = mx, cy = my;
     let scale = 0.6, targetScale = 0.6, pulse = 0, rot = 0, spin = 0.004;
-    let sel = 0, dragging = false, edgeX = 0, edgeY = 0, wx, wy;
+    let sel = 0, dragging = false, edgeX = 0, edgeY = 0;
     window.addEventListener('pointerdown', () => { dragging = true; });
     window.addEventListener('pointerup', () => { dragging = false; });
     let vx = 0, vy = 0, prevX = mx, prevY = my;
@@ -214,8 +214,7 @@
       const selecting = dragging || (window.getSelection && window.getSelection().toString().length > 0);
       sel += ((selecting ? 1 : 0) - sel) * 0.15;
       gl.uniform1f(U.sel, sel);
-      edgeX = Math.max(0, 1 - Math.min(cx, window.innerWidth - cx) / 110);
-      edgeY = Math.max(0, 1 - Math.min(cy, window.innerHeight - cy) / 110);
+      edgeX = 0; edgeY = 0;                                  // no edge transform
       gl.uniform2f(U.edge, edgeX, edgeY);
       window.planetaCursor.x = cx; window.planetaCursor.y = cy;
       gl.viewport(0, 0, c.width, c.height);
@@ -223,12 +222,7 @@
       gl.uniform1f(U.scale, scale);
       gl.uniform1f(U.rot, rot);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      // soft wall: the splat eases up to the edge margin and springs back, never snapping
-      const M = 80;
-      const wantX = Math.min(Math.max(cx, M), window.innerWidth - M), wantY = Math.min(Math.max(cy, M), window.innerHeight - M);
-      wx = wx === undefined ? wantX : wx + (wantX - wx) * 0.22;
-      wy = wy === undefined ? wantY : wy + (wantY - wy) * 0.22;
-      c.style.transform = `translate(${(wx - SIZE / 2).toFixed(1)}px, ${(wy - SIZE / 2).toFixed(1)}px)`;
+      c.style.transform = `translate(${(cx - SIZE / 2).toFixed(1)}px, ${(cy - SIZE / 2).toFixed(1)}px)`;
       requestAnimationFrame(frame);
     })();
   })();
