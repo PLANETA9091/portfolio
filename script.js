@@ -238,8 +238,10 @@
     uniform float uT;           // time, s
     uniform float uTh;          // ribbon half-thickness, px
     uniform vec4 uRib[3];       // x: centre y (px), y: amplitude (px), z: phase, w: unused
+    uniform float uCell;        // pixel-grid cell size, px
     void main(){
       vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);   // top-left origin
+      px = (floor(px / uCell) + 0.5) * uCell;                     // 100% pixelated, like the cursor
       float x = px.x / uRes.x;
       vec3 sum = vec3(0.0);
       for (int i = 0; i < 3; i++) {
@@ -281,6 +283,7 @@
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const uRes = gl.getUniformLocation(pr, 'uRes'), uT = gl.getUniformLocation(pr, 'uT');
     const uTh = gl.getUniformLocation(pr, 'uTh'), uRib = gl.getUniformLocation(pr, 'uRib');
+    const uCell = gl.getUniformLocation(pr, 'uCell');
     let ribbons = new Float32Array(12);
 
     function layout() {
@@ -291,6 +294,7 @@
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(uRes, canvas.width, canvas.height);
       gl.uniform1f(uTh, canvas.width * 0.02);
+      gl.uniform1f(uCell, 8 * dpr);                               // grid cell: 8 css px
       const secs = Array.from(main.querySelectorAll('[data-waves]'));
       ribbons = new Float32Array(12);
       secs.slice(0, 3).forEach((sec, i) => {
