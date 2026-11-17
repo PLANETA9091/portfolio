@@ -18,59 +18,48 @@
     }
   })();
 
-  // Icons start at the very top of the website and fall through the page: gravity, sideways drift,
-  // spin, bounces off the screen edges and the landing spot, then they settle on their Figma positions.
-  function dropIn(el, startFrac) {
-    if (!el || reduceMotion) return;
-    el.style.transform = '';
-    const r = el.getBoundingClientRect();
-    const L = r.left + scrollX, T = r.top + scrollY, w = r.width, h = r.height;
-    const main = document.getElementById('top');
-    const topPage = main.getBoundingClientRect().top + scrollY;
-    const pageW = document.documentElement.clientWidth;
-    let px = pageW * startFrac - w / 2, py = topPage;
-    let vx = (startFrac < 0.5 ? 1 : -1) * (160 + Math.random() * 180), vy = 0;
-    let angle = 0, va = (Math.random() - 0.5) * 5;
-    const g = Math.max(2200, window.innerHeight * 3.2);   // gravity, px/s²
-    const e = 0.5, friction = 0.86;
-    let bounces = 0, settling = false, t0 = 0, last = performance.now();
-    function apply() {
-      el.style.transform = `translate(${(px - L).toFixed(2)}px, ${(py - T).toFixed(2)}px) rotate(${angle.toFixed(3)}rad)`;
-    }
-    function finish() { el.style.transform = 'none'; }
-    apply();
-    (function frame(now) {
-      const dt = Math.min(0.033, (now - last) / 1000); last = now;
-      if (settling) {                                       // short ease onto the exact spot
-        const k = Math.min(1, (now - t0) / 260), q = 1 - Math.pow(1 - k, 3);
-        px = px + (L - px) * q * 0.5; py = py + (T - py) * q * 0.5;
-        apply();
-        if (k >= 1) return finish();
-        return requestAnimationFrame(frame);
-      }
-      vy += g * dt;
-      px += vx * dt; py += vy * dt;
-      angle += va * dt; va *= 0.997;
-      if (px < 0) { px = 0; vx = -vx * e; va *= -0.8; }                        // left wall
-      if (px + w > pageW) { px = pageW - w; vx = -vx * e; va *= -0.8; }        // right wall
-      if (py >= T) {                                                           // landing spot
-        py = T;
-        if (vy > 0) {
-          vy = -vy * e; vx *= friction; va *= 0.8; bounces++;
-        }
-        vx += -(px - L) * 10 * dt;                                             // gentle pull onto the spot
-        const calm = Math.abs(vy) < 60 && Math.abs(vx) < 30 && Math.abs(px - L) < 40;
-        if (bounces >= 7 || calm) {
-          angle = 0; settling = true; t0 = now; px = px; py = py;
-          return requestAnimationFrame(frame);
+  // "I'M PLANETA" as an LED dot matrix: the text is rasterised, each lit pixel becomes a glowing dot.
+  function ledText(el, spacingPx) {
+    if (!el) return;
+    el.style.color = 'transparent';
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none';
+    el.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    const draw = () => {
+      const box = el.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = Math.max(2, Math.round(box.width * dpr)), H = Math.max(2, Math.round(box.height * dpr));
+      canvas.width = W; canvas.height = H;
+      const cs = getComputedStyle(el);
+      const off = document.createElement('canvas'); off.width = W; off.height = H;
+      const octx = off.getContext('2d');
+      octx.font = `${parseFloat(cs.fontSize) * dpr}px ${cs.fontFamily}`;
+      octx.textBaseline = 'top'; octx.fillStyle = '#fff';
+      el.textContent.split('\n').forEach((line, i) => {
+        octx.fillText(line, 0, i * parseFloat(cs.lineHeight || cs.fontSize) * dpr);
+      });
+      const img = octx.getImageData(0, 0, W, H).data;
+      ctx.clearRect(0, 0, W, H);
+      const step = Math.max(2, Math.round(spacingPx * dpr));
+      const d = Math.max(1, Math.round(step * 0.5));
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(255,255,255,0.9)';
+      ctx.shadowBlur = Math.round(step * 0.9);
+      for (let y = Math.floor(step / 2); y < H; y += step) {
+        for (let x = Math.floor(step / 2); x < W; x += step) {
+          if (img[(y * W + x) * 4 + 3] > 127) ctx.fillRect(x - d / 2, y - d / 2, d, d);
         }
       }
-      apply();
-      requestAnimationFrame(frame);
-    })(last);
+    };
+    draw();
+    window.addEventListener('resize', draw);
   }
-  dropIn(document.querySelector('.cube1'), 0.22);
-  dropIn(document.querySelector('.cube2'), 0.74);
+  const heroTitle = document.querySelector('#hero h1');
+  const heroLabel = document.querySelector('#hero p');
+  if (heroTitle) ledText(heroTitle, 11);
+  if (heroLabel) ledText(heroLabel, 3);
 
   // The cube's eyes follow the cursor.
   if (!reduceMotion) {
