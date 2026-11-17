@@ -198,9 +198,9 @@
     document.addEventListener('pointerout', (e) => { if (e.target.closest && e.target.closest(interactive)) targetScale = 0.6; });
     window.addEventListener('pointerdown', () => {
       gl.uniform1f(U.seed, Math.random() * 100);            // a click gives the splat a new shape
-      pulse = 1; spin = (Math.random() < 0.5 ? -1 : 1) * 0.16; targetScale = 1.3;
+      pulse = 0.5; spin = (Math.random() < 0.5 ? -1 : 1) * 0.16; targetScale = 0.85;
     });
-    window.addEventListener('pointerup', () => { targetScale = 0.75; });
+    window.addEventListener('pointerup', () => { targetScale = 0.6; });
 
     (function frame() {
       cx += (mx - cx) * 0.35; cy += (my - cy) * 0.35;
