@@ -141,7 +141,7 @@
         float cr = cos(-uRot), sr = sin(-uRot);
         p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
         p = vec2(p.x * (1.0 - 0.3 * uSel), p.y / (1.0 + 1.2 * uSel));   // stretched while selecting
-        p = vec2(p.x * (1.0 - 0.45 * uEdge.x), p.y * (1.0 - 0.45 * uEdge.y));   // squashed at the edges
+        p = vec2(p.x * (1.0 - 0.2 * uEdge.x), p.y * (1.0 - 0.2 * uEdge.y));   // gently squashed at the edges
         float sp = length(uVel);                              // stretch along the motion, squash across it
         if (sp > 0.01) {
           vec2 dir = uVel / sp, perp = vec2(-dir.y, dir.x);
@@ -223,7 +223,10 @@
       gl.uniform1f(U.scale, scale);
       gl.uniform1f(U.rot, rot);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      c.style.transform = `translate(${(cx - SIZE / 2).toFixed(1)}px, ${(cy - SIZE / 2).toFixed(1)}px)`;
+      // keep the splat inside the page: it stops at the edge instead of spilling out
+      const M = 80;
+      const dx = Math.min(Math.max(cx, M), window.innerWidth - M), dy = Math.min(Math.max(cy, M), window.innerHeight - M);
+      c.style.transform = `translate(${(dx - SIZE / 2).toFixed(1)}px, ${(dy - SIZE / 2).toFixed(1)}px)`;
       requestAnimationFrame(frame);
     })();
   })();
