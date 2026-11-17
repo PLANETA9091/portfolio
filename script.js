@@ -404,12 +404,12 @@
           // pentest: three thin jittering strands plus a moving scan-bar band, so it reads as a scanner
           for (int st = 0; st < 3; st++) {
             float fs = float(st);
-            float ys = yc + (fs - 1.0) * uTh * 2.4 + sin(uT * 1.3 + fs * 2.0 + x * 12.0) * uTh * 0.6;
+            float ys = yc + (fs - 1.0) * uTh * 2.4 + sin(uT * 0.35 + fs * 2.0 + x * 4.0) * uTh * 0.25;
             float ds = px.y - ys;
             sum += vec3(0.3, 1.0, 0.55) * exp(-pow(ds / (uTh * 0.25), 2.0)) * 0.9 * fade;
           }
           float band = exp(-pow((px.y - yc) / (uTh * 6.0), 2.0));
-          float bars = step(0.6, fract(px.y / (uCell * 3.0) - uT * 0.8));
+          float bars = step(0.6, fract(px.y / (uCell * 3.0) - uT * 0.12));
           sum += vec3(0.1, 0.5, 0.3) * bars * band * 0.35 * fade;
         }
         // the connecting thread: a bright line from the ribbon to the cursor
