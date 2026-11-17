@@ -245,23 +245,35 @@
       vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);   // top-left origin
       vec2 dm = uMouse - px;
       float infl = exp(-dot(dm, dm) / (uR * uR));                 // 1 at the cursor, 0 far away
-      px = px + dm * infl * 0.3;                                   // pixels are pulled toward the cursor
-      px = (floor(px / uCell) + 0.5) * uCell;                     // then snapped to the grid: it jumps
+      px = (floor(px / uCell) + 0.5) * uCell;                     // snapped to the grid, so the thread steps
       float x = px.x / uRes.x;
       vec3 sum = vec3(0.0);
+      float xm = uMouse.x / uRes.x;
       for (int i = 0; i < 3; i++) {
         vec4 r = uRib[i];
-        float yc = r.x + r.y * sin(x * 6.2831 * 0.9 + uT * 0.35 + r.z) + r.y * 0.25 * sin(x * 6.2831 * 2.3 - uT * 0.2 + r.z * 1.7);
-        float d = px.y - yc;                                  // signed distance to the curve
-        float core = exp(-pow(d / (uTh * 0.22), 2.0));        // white-hot centre
-        float halo = exp(-pow(d / (uTh * 0.95), 2.0));        // coloured body
-        float ring = exp(-pow(d / (uTh * 2.1), 2.0)) * 0.22;  // soft outer glow
-        // spectrum across the band: red/orange above, yellow at the rim, cyan/blue below
+        float yb = r.x + r.y * sin(x * 6.2831 * 0.9 + uT * 0.35 + r.z) + r.y * 0.25 * sin(x * 6.2831 * 2.3 - uT * 0.2 + r.z * 1.7);
+        float ybm = r.x + r.y * sin(xm * 6.2831 * 0.9 + uT * 0.35 + r.z) + r.y * 0.25 * sin(xm * 6.2831 * 2.3 - uT * 0.2 + r.z * 1.7);
+        // how strongly this ribbon is connected to the cursor: it must be near it vertically
+        float link = exp(-pow((uMouse.y - ybm) / (uR * 0.7), 2.0));
+        // a narrow thread bends the ribbon up to the cursor
+        float near = exp(-pow((px.x - uMouse.x) / (uR * 0.35), 2.0));
+        float yc = mix(yb, uMouse.y, near * link);
+        float d = px.y - yc;
+        float core = exp(-pow(d / (uTh * 0.22), 2.0));
+        float halo = exp(-pow(d / (uTh * 0.95), 2.0));
+        float ring = exp(-pow(d / (uTh * 2.1), 2.0)) * 0.22;
         vec3 above = mix(vec3(1.0, 0.22, 0.08), vec3(1.0, 0.82, 0.30), smoothstep(-uTh * 1.1, -uTh * 0.1, d));
         vec3 below = mix(vec3(0.35, 0.92, 1.0), vec3(0.25, 0.42, 1.0), smoothstep(uTh * 0.1, uTh * 1.1, d));
         vec3 spec = d < 0.0 ? above : below;
-        float fade = max(smoothstep(0.42, 0.04, x), smoothstep(0.58, 0.96, x));   // ribbons live in the corners
+        float fade = max(smoothstep(0.42, 0.04, x), smoothstep(0.58, 0.96, x));
         sum += (spec * (halo * 0.95 + ring) + vec3(1.0) * core * 1.1) * fade;
+        // the connecting thread: a bright line from the ribbon to the cursor
+        vec2 A = vec2(uMouse.x, ybm), B = uMouse;
+        vec2 ab = B - A;
+        float t = clamp(dot(px - A, ab) / max(dot(ab, ab), 1.0), 0.0, 1.0);
+        float dseg = length(px - (A + ab * t));
+        float thread = exp(-pow(dseg / (uTh * 0.45), 2.0)) * link;
+        sum += vec3(1.0, 0.97, 0.9) * thread * 1.2;
       }
       sum *= 1.0 + infl * 1.4;                                     // brighter near the cursor
       vec3 bg = vec3(0.047);
