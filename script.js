@@ -77,7 +77,9 @@
   glitchText(document.querySelector('#about h2'), false);
   glitchText(document.querySelector('#github h2'), false);
 
-  // ---------- Custom cursor: a pixel ink splat that grows on hover and transforms on click ----------
+  // ---------- Custom cursor: a 100% pixelated ink splat, drawn by a WebGL shader ----------
+  // The fragment shader quantises every pixel to a fixed grid before evaluating the splat, so all edges
+  // are whole pixels. It grows on hover and press, and a click reseeds the spikes and spins it.
   (function customCursor() {
     if (!window.matchMedia('(pointer: fine)').matches || reduceMotion) return;
     const style = document.createElement('style');
@@ -85,41 +87,77 @@
     document.head.appendChild(style);
     document.documentElement.classList.add('custom-cursor');
 
-    const SIZE = 180, G = 45, CELL = 4;                       // canvas px, grid cells, cell px
+    const SIZE = 180, GRID = 45;                               // canvas css px, pixel grid cells
     const c = document.createElement('canvas');
     c.setAttribute('aria-hidden', 'true');
     c.style.cssText = `position:fixed;left:0;top:0;width:${SIZE}px;height:${SIZE}px;pointer-events:none;z-index:9999`;
     document.body.appendChild(c);
-    const ctx = c.getContext('2d');
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     c.width = SIZE * dpr; c.height = SIZE * dpr;
+    const gl = c.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+    if (!gl) { c.remove(); document.documentElement.classList.remove('custom-cursor'); return; }
 
-    function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-    // A splat: a dense core with tapering spikes, drawn on the pixel grid.
-    function makeSplat(seed) {
-      const r = rng(seed), cells = new Map();
-      const put = (x, y) => cells.set(x + ',' + y, [x, y]);
-      for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (x * x + y * y <= 36 - r() * 6) put(x, y);
-      const spikes = 5 + Math.floor(r() * 3);
-      for (let k = 0; k < spikes; k++) {
-        const a = r() * Math.PI * 2, len = 10 + Math.floor(r() * 10);
-        for (let t = 0; t <= len; t++) {
-          const rad = 5 + t, x = Math.round(Math.cos(a) * rad), y = Math.round(Math.sin(a) * rad);
-          put(x, y);
-          const w = Math.round((1 - t / len) * 2);
-          for (let q = 1; q <= w; q++) { put(x + Math.round(-Math.sin(a) * q), y + Math.round(Math.cos(a) * q)); }
+    const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+    const FRAG = `
+      precision highp float;
+      uniform vec2 uRes;      // canvas px
+      uniform float uG;       // grid cells across the canvas
+      uniform float uScale;   // grows on hover / press
+      uniform float uRot;     // spin, radians
+      uniform float uSeed;    // spike layout
+      float hash(float n){ return fract(sin(n * 12.9898 + uSeed * 78.233) * 43758.5453); }
+      void main(){
+        vec2 uv = gl_FragCoord.xy / uRes;
+        uv = (floor(uv * uG) + 0.5) / uG;                     // 100% pixelated: snap to the grid
+        vec2 p = (uv - 0.5) * 2.0 / uScale;
+        float cr = cos(-uRot), sr = sin(-uRot);
+        p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
+        float r = length(p);
+        float a = atan(p.y, p.x);
+        float ink = 0.0;
+        if (r < 0.2) ink = 1.0;                               // dense core
+        for (int k = 0; k < 7; k++) {                         // tapering spikes
+          float fk = float(k);
+          float ak = hash(fk) * 6.2831853;
+          float lk = 0.45 + 0.5 * hash(fk + 7.0);
+          float d = abs(mod(a - ak + 3.14159265, 6.2831853) - 3.14159265);
+          float w = 0.09 * (1.0 - r / lk);
+          if (r < lk && d * r < w) ink = 1.0;
         }
-      }
-      return [...cells.values()];
+        gl_FragColor = vec4(ink, ink, ink, ink);             // premultiplied white
+      }`;
+    function sh(type, src) {
+      const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o);
+      if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o));
+      return o;
     }
-    let splat = makeSplat(1 + Math.floor(Math.random() * 1e6));
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = {
+      res: gl.getUniformLocation(pr, 'uRes'), g: gl.getUniformLocation(pr, 'uG'),
+      scale: gl.getUniformLocation(pr, 'uScale'), rot: gl.getUniformLocation(pr, 'uRot'),
+      seed: gl.getUniformLocation(pr, 'uSeed'),
+    };
+    gl.uniform2f(U.res, c.width, c.height);
+    gl.uniform1f(U.g, GRID);
+    gl.uniform1f(U.seed, Math.random() * 100);
+
     let mx = -999, my = -999, cx = mx, cy = my;
     let scale = 1, targetScale = 1, pulse = 0, rot = 0, spin = 0.004;
-
+    const interactive = 'a, button, [role="button"], input, textarea';
     window.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; });
-    document.addEventListener('pointerover', (e) => { if (e.target.closest && e.target.closest('a, button, [role="button"], input, textarea')) targetScale = 1.5; });
-    document.addEventListener('pointerout', (e) => { if (e.target.closest && e.target.closest('a, button, [role="button"], input, textarea')) targetScale = 1; });
-    window.addEventListener('pointerdown', () => { splat = makeSplat(Math.floor(Math.random() * 1e9)); pulse = 1; spin = (Math.random() < 0.5 ? -1 : 1) * 0.16; targetScale = 2; });
+    document.addEventListener('pointerover', (e) => { if (e.target.closest && e.target.closest(interactive)) targetScale = 1.5; });
+    document.addEventListener('pointerout', (e) => { if (e.target.closest && e.target.closest(interactive)) targetScale = 1; });
+    window.addEventListener('pointerdown', () => {
+      gl.uniform1f(U.seed, Math.random() * 100);            // a click gives the splat a new shape
+      pulse = 1; spin = (Math.random() < 0.5 ? -1 : 1) * 0.16; targetScale = 2;
+    });
     window.addEventListener('pointerup', () => { targetScale = 1.2; });
 
     (function frame() {
@@ -127,15 +165,11 @@
       pulse *= 0.9;
       scale += (targetScale + pulse * 0.6 - scale) * 0.2;
       spin *= 0.97; rot += spin + 0.002;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, SIZE, SIZE);
-      ctx.fillStyle = '#ffffff';
-      const cs = CELL * scale, c0 = SIZE / 2;
-      const co = Math.cos(rot), si = Math.sin(rot);
-      for (const [x, y] of splat) {
-        const rx = x * co - y * si, ry = x * si + y * co;
-        ctx.fillRect(c0 + rx * cs - cs / 2, c0 + ry * cs - cs / 2, cs, cs);
-      }
+      gl.viewport(0, 0, c.width, c.height);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1f(U.scale, scale);
+      gl.uniform1f(U.rot, rot);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
       c.style.transform = `translate(${(cx - SIZE / 2).toFixed(1)}px, ${(cy - SIZE / 2).toFixed(1)}px)`;
       requestAnimationFrame(frame);
     })();
