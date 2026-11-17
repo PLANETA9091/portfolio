@@ -26,6 +26,8 @@
     const text = el.textContent;
     el.style.color = 'transparent';
     el.style.userSelect = 'none';                // selecting a heading must not reveal the hidden text
+    el.style.fontFamily = '"Times New Roman", Georgia, serif';   // same face as the drawn text, so the box matches
+    el.style.fontStyle = 'italic';
     if (centered) { el.style.left = '50%'; el.style.transform = 'translateX(-50%)'; }   // centred hero text
     el.style.width = 'max-content';
     el.style.whiteSpace = 'nowrap';
@@ -76,7 +78,7 @@
   }
   glitchText(document.querySelector('#hero h1'));
   glitchText(document.querySelector('#hero p'));
-  glitchText(document.querySelector('#about h2'), false, 0.5, 3);   // gentler, so it stays readable
+  glitchText(document.querySelector('#about .about-title'), false, 0.85, 2);   // gentler, so it stays readable
   glitchText(document.querySelector('#github h2'), false);
 
   // ---------- Smooth scrolling: wheel input eases toward its target (mouse users only) ----------
@@ -205,7 +207,8 @@
     window.addEventListener('pointerup', () => { dragging = false; });
     let vx = 0, vy = 0, prevX = mx, prevY = my;
     const interactive = 'a, button, [role="button"], input, textarea';
-    window.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; });
+    window.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; c.style.visibility = 'visible'; });
+    c.style.visibility = 'hidden';                          // no cursor until the pointer has moved
     document.addEventListener('pointerover', (e) => { if (e.target.closest && e.target.closest(interactive)) targetScale = 0.9; });
     document.addEventListener('pointerout', (e) => { if (e.target.closest && e.target.closest(interactive)) targetScale = 0.6; });
     window.addEventListener('pointerdown', () => {
