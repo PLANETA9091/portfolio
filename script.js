@@ -369,7 +369,7 @@
     uniform vec2 uRes;          // canvas size, px
     uniform float uT;           // time, s
     uniform float uTh;          // ribbon half-thickness, px
-    uniform vec4 uRib[3];       // x: centre y (px), y: amplitude (px), z: phase, w: unused
+    uniform vec4 uRib[4];       // x: centre y (px), y: amplitude (px), z: phase, w: variant (0 base, 1 github, 2 scan)
     uniform float uCell;        // pixel-grid cell size, px
     uniform vec2 uMouse;        // cursor, canvas px, top-left origin
     uniform float uR;           // cursor influence radius, px
@@ -381,9 +381,9 @@
       float x = px.x / uRes.x;
       vec3 sum = vec3(0.0);
       float xm = uMouse.x / uRes.x;
-      for (int i = 0; i < 3; i++) {
+      for (int i = 0; i < 4; i++) {
         vec4 r = uRib[i];
-        float kf = mix(1.0, 2.1, r.w), af = mix(1.0, 0.55, r.w);       // GitHub's ribbon is faster and tighter
+        float kf = r.w > 1.5 ? 3.2 : mix(1.0, 2.1, r.w), af = r.w > 1.5 ? 0.35 : mix(1.0, 0.55, r.w);   // github: faster; scan: fast and tight
         float yb = r.x + r.y * af * sin(x * 6.2831 * 0.9 * kf + uT * 0.35 + r.z) + r.y * af * 0.25 * sin(x * 6.2831 * 2.3 * kf - uT * 0.2 + r.z * 1.7);
         float ybm = r.x + r.y * af * sin(xm * 6.2831 * 0.9 * kf + uT * 0.35 + r.z) + r.y * af * 0.25 * sin(xm * 6.2831 * 2.3 * kf - uT * 0.2 + r.z * 1.7);
         // how strongly this ribbon is connected to the cursor: it must be near it vertically
@@ -397,6 +397,7 @@
         vec3 above = mix(vec3(1.0, 0.22, 0.08), vec3(1.0, 0.82, 0.30), smoothstep(-uTh * 1.1, -uTh * 0.1, d));
         vec3 below = mix(vec3(0.35, 0.92, 1.0), vec3(0.25, 0.42, 1.0), smoothstep(uTh * 0.1, uTh * 1.1, d));
         vec3 spec = d < 0.0 ? above : below;
+        if (r.w > 1.5) spec = mix(vec3(0.25, 1.0, 0.5), vec3(0.6, 0.95, 0.9), smoothstep(-uTh, uTh, d));   // green scan tint
         float fade = max(smoothstep(0.42, 0.04, x), smoothstep(0.58, 0.96, x));
         sum += (spec * (halo * 0.95 + ring) + vec3(1.0) * core * 1.1) * fade;
         // the connecting thread: a bright line from the ribbon to the cursor
@@ -443,7 +444,7 @@
     window.addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; });
     // the cursor splat publishes its drawn position, so the beam ends exactly on it
     window.planetaCursor = window.planetaCursor || { x: -9999, y: -9999 };
-    let ribbons = new Float32Array(12);
+    let ribbons = new Float32Array(16);
 
     function layout() {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -456,11 +457,11 @@
       gl.uniform1f(uCell, 8 * dpr);                               // grid cell: 8 css px
       gl.uniform1f(uR, 220 * dpr);
       const secs = Array.from(main.querySelectorAll('[data-waves]'));
-      ribbons = new Float32Array(12);
-      secs.slice(0, 3).forEach((sec, i) => {
+      ribbons = new Float32Array(16);
+      secs.slice(0, 4).forEach((sec, i) => {
         const b = sec.getBoundingClientRect();
         const top = (b.top - mb.top) * dpr, h = b.height * dpr;
-        ribbons.set([top + h * 0.55, h * 0.24, i * 2.1, i === 2 ? 1 : 0], i * 4);   // third section (GitHub) uses the variant
+        ribbons.set([top + h * 0.55, h * 0.24, i * 2.1, i === 3 ? 2 : (i === 2 ? 1 : 0)], i * 4);   // github: variant 1; pentest: scan variant 2
       });
       gl.uniform4fv(uRib, ribbons);
     }
