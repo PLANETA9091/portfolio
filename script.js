@@ -141,7 +141,7 @@
         float cr = cos(-uRot), sr = sin(-uRot);
         p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
         p = vec2(p.x * (1.0 - 0.3 * uSel), p.y / (1.0 + 1.2 * uSel));   // stretched while selecting
-        p = vec2(p.x * (1.0 - 0.2 * uEdge.x), p.y * (1.0 - 0.2 * uEdge.y));   // gently squashed at the edges
+        p = vec2(p.x * (1.0 - 0.4 * uEdge.x), p.y * (1.0 - 0.4 * uEdge.y));   // flattens against the edge it presses
         float sp = length(uVel);                              // stretch along the motion, squash across it
         if (sp > 0.01) {
           vec2 dir = uVel / sp, perp = vec2(-dir.y, dir.x);
@@ -188,7 +188,7 @@
 
     let mx = -999, my = -999, cx = mx, cy = my;
     let scale = 0.6, targetScale = 0.6, pulse = 0, rot = 0, spin = 0.004;
-    let sel = 0, dragging = false, edgeX = 0, edgeY = 0;
+    let sel = 0, dragging = false, edgeX = 0, edgeY = 0, wx, wy;
     window.addEventListener('pointerdown', () => { dragging = true; });
     window.addEventListener('pointerup', () => { dragging = false; });
     let vx = 0, vy = 0, prevX = mx, prevY = my;
@@ -214,8 +214,8 @@
       const selecting = dragging || (window.getSelection && window.getSelection().toString().length > 0);
       sel += ((selecting ? 1 : 0) - sel) * 0.15;
       gl.uniform1f(U.sel, sel);
-      edgeX = Math.max(0, 1 - Math.min(cx, window.innerWidth - cx) / 70);
-      edgeY = Math.max(0, 1 - Math.min(cy, window.innerHeight - cy) / 70);
+      edgeX = Math.max(0, 1 - Math.min(cx, window.innerWidth - cx) / 110);
+      edgeY = Math.max(0, 1 - Math.min(cy, window.innerHeight - cy) / 110);
       gl.uniform2f(U.edge, edgeX, edgeY);
       window.planetaCursor.x = cx; window.planetaCursor.y = cy;
       gl.viewport(0, 0, c.width, c.height);
@@ -223,10 +223,12 @@
       gl.uniform1f(U.scale, scale);
       gl.uniform1f(U.rot, rot);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      // keep the splat inside the page: it stops at the edge instead of spilling out
+      // soft wall: the splat eases up to the edge margin and springs back, never snapping
       const M = 80;
-      const dx = Math.min(Math.max(cx, M), window.innerWidth - M), dy = Math.min(Math.max(cy, M), window.innerHeight - M);
-      c.style.transform = `translate(${(dx - SIZE / 2).toFixed(1)}px, ${(dy - SIZE / 2).toFixed(1)}px)`;
+      const wantX = Math.min(Math.max(cx, M), window.innerWidth - M), wantY = Math.min(Math.max(cy, M), window.innerHeight - M);
+      wx = wx === undefined ? wantX : wx + (wantX - wx) * 0.22;
+      wy = wy === undefined ? wantY : wy + (wantY - wy) * 0.22;
+      c.style.transform = `translate(${(wx - SIZE / 2).toFixed(1)}px, ${(wy - SIZE / 2).toFixed(1)}px)`;
       requestAnimationFrame(frame);
     })();
   })();
