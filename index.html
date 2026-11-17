@@ -58,6 +58,10 @@
     #github .contrib { gap: clamp(4px, 0.5vw, 7px); }
     #github .contrib > div { gap: clamp(4px, 0.5vw, 7px); }
     #github .contrib span { width: clamp(9px, 1.1vw, 14px); }
+    #github .contrib span { transition: transform 120ms ease-out, box-shadow 120ms ease-out; }
+    #github .contrib span:hover { transform: scale(1.6); box-shadow: 0 0 10px rgba(255,255,255,0.8); position: relative; z-index: 2; }
+    .gh-tip { position: fixed; pointer-events: none; z-index: 9999; padding: 6px 10px; font-size: 12px; line-height: 1.4;
+      color: #0c0c0c; background: #ffffff; white-space: nowrap; transform: translate(12px, -110%); display: none; }
   </style>
 </head>
 <body class="m-0 bg-ink font-pixel text-white antialiased" style="background:#0c0c0c;color:#fff">

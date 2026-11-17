@@ -22,6 +22,29 @@
     host.innerHTML = `<svg viewBox="0 0 ${N} ${N}" shape-rendering="crispEdges" aria-label="GitHub" role="img" class="block h-full w-full"><g fill="#ffffff">${rects}</g></svg>`;
   })();
 
+  // Contribution days: hover shows the date and activity level in a tooltip that follows the cursor.
+  (function contribTooltip() {
+    const grid = document.getElementById('contrib');
+    if (!grid || reduceMotion) return;
+    const tip = document.createElement('div');
+    tip.className = 'gh-tip';
+    document.body.appendChild(tip);
+    grid.addEventListener('pointerover', (e) => {
+      const t = e.target.closest && e.target.closest('span[data-tip]');
+      if (!t) return;
+      tip.textContent = t.dataset.tip;
+      tip.style.display = 'block';
+    });
+    grid.addEventListener('pointermove', (e) => {
+      tip.style.left = e.clientX + 'px';
+      tip.style.top = e.clientY + 'px';
+    });
+    grid.addEventListener('pointerout', (e) => {
+      if (!e.target.closest || !e.target.closest('span[data-tip]')) return;
+      tip.style.display = 'none';
+    });
+  })();
+
   // Contribution grid: the real calendar from contrib-data.js (refresh with tools/update_contributions.py).
   (function buildContributions() {
     const grid = document.getElementById('contrib');
@@ -40,7 +63,7 @@
         const cell = document.createElement('span');
         const day = week[d];
         cell.style.background = day ? levels[day.level] : 'transparent';
-        if (day) cell.title = `${day.date}: ${day.level ? 'contributions' : 'none'}`;
+        if (day) cell.dataset.tip = `${day.date} · ${day.level ? 'activity level ' + day.level : 'no activity'}`;
         col.appendChild(cell);
       }
       grid.appendChild(col);
