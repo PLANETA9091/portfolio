@@ -18,48 +18,58 @@
     }
   })();
 
-  // "I'M PLANETA" as an LED dot matrix: the text is rasterised, each lit pixel becomes a glowing dot.
-  function ledText(el, spacingPx) {
+  // Hero type in the reference style: the first letters are smooth italic serif, and each following
+  // letter is progressively pixelated and broken up, so the word degrades from left to right.
+  function glitchText(el) {
     if (!el) return;
+    const text = el.textContent;
     el.style.color = 'transparent';
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none';
     el.appendChild(canvas);
     const ctx = canvas.getContext('2d');
+    const seeded = (i, x, y) => { const v = Math.sin(i * 127.1 + x * 311.7 + y * 74.7) * 43758.5453; return v - Math.floor(v); };
     const draw = () => {
       const box = el.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const W = Math.max(2, Math.round(box.width * dpr)), H = Math.max(2, Math.round(box.height * dpr));
       canvas.width = W; canvas.height = H;
-      const cs = getComputedStyle(el);
+      const fontPx = parseFloat(getComputedStyle(el).fontSize) * dpr;
       const off = document.createElement('canvas'); off.width = W; off.height = H;
       const octx = off.getContext('2d');
-      octx.font = `${parseFloat(cs.fontSize) * dpr}px ${cs.fontFamily}`;
+      octx.font = `italic 400 ${fontPx}px "Times New Roman", Georgia, serif`;
       octx.textBaseline = 'top'; octx.fillStyle = '#fff';
-      el.textContent.split('\n').forEach((line, i) => {
-        octx.fillText(line, 0, i * parseFloat(cs.lineHeight || cs.fontSize) * dpr);
-      });
+      octx.fillText(text, 0, 0);
       const img = octx.getImageData(0, 0, W, H).data;
       ctx.clearRect(0, 0, W, H);
-      const step = Math.max(2, Math.round(spacingPx * dpr));
-      const d = Math.max(1, Math.round(step * 0.5));
       ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = 'rgba(255,255,255,0.9)';
-      ctx.shadowBlur = Math.round(step * 0.9);
-      for (let y = Math.floor(step / 2); y < H; y += step) {
-        for (let x = Math.floor(step / 2); x < W; x += step) {
-          if (img[(y * W + x) * 4 + 3] > 127) ctx.fillRect(x - d / 2, y - d / 2, d, d);
+      for (let i = 0; i < text.length; i++) {
+        const xs = Math.floor(ctx.measureText ? octx.measureText(text.slice(0, i)).width : 0);
+        const xe = i + 1 < text.length ? Math.floor(octx.measureText(text.slice(0, i + 1)).width) : W;
+        if (text[i] === ' ') continue;
+        const block = i < 2 ? 1 : Math.max(2, Math.round(1 + (i - 1) * fontPx * 0.05));   // grows along the word
+        const drop = Math.min(0.55, Math.max(0, (i - 2) * 0.09));                          // missing pixels grow too
+        if (block === 1) {                                   // smooth: draw this letter as-is
+          ctx.save(); ctx.beginPath(); ctx.rect(xs, 0, xe - xs, H); ctx.clip();
+          ctx.drawImage(off, 0, 0); ctx.restore();
+          continue;
+        }
+        for (let by = 0; by < H; by += block) {
+          for (let bx = xs; bx < xe; bx += block) {
+            const cx = Math.min(W - 1, bx + (block >> 1)), cy = Math.min(H - 1, by + (block >> 1));
+            if (img[(cy * W + cx) * 4 + 3] < 128) continue;
+            if (seeded(i, bx, by) < drop) continue;
+            ctx.fillRect(bx, by, block, block);
+          }
         }
       }
     };
     draw();
     window.addEventListener('resize', draw);
   }
-  const heroTitle = document.querySelector('#hero h1');
-  const heroLabel = document.querySelector('#hero p');
-  if (heroTitle) ledText(heroTitle, 11);
-  if (heroLabel) ledText(heroLabel, 3);
+  glitchText(document.querySelector('#hero h1'));
+  glitchText(document.querySelector('#hero p'));
 
   // The cube's eyes follow the cursor.
   if (!reduceMotion) {
