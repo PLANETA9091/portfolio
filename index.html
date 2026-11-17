@@ -45,20 +45,19 @@
     #github .contrib { display: grid; grid-auto-flow: column; gap: 4px; width: max-content; }
     #github .contrib > div { display: grid; grid-template-rows: repeat(7, 1fr); gap: 4px; }
     #github .contrib span { display: block; width: clamp(9px, 1.1vw, 14px); aspect-ratio: 1; }
-    /* GitHub is its own composition: two columns, stacked title on the left, big grid on the right */
-    #github { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); column-gap: clamp(40px, 6vw, 120px);
-      row-gap: clamp(24px, 3vw, 40px); align-items: start; }
-    #github .about-head { grid-column: 1; grid-row: 1; flex-direction: column; align-items: flex-start; gap: 24px; }
-    #github .about-head .cube2 { width: clamp(64px, 6vw, 96px); height: clamp(64px, 6vw, 96px); }
-    #github .about-text { grid-column: 1; grid-row: 2; }
-    #github .gh-link { grid-column: 1; grid-row: 3; }
-    #github .gh-block { grid-column: 2; grid-row: 1 / span 3; align-self: stretch; justify-content: flex-end;
-      border-left: 1px solid rgba(255,255,255,0.18); padding-left: clamp(24px, 3vw, 48px); }
-    #github .gh-scroll { overflow-x: auto; max-width: 100%; padding-bottom: 8px; }
-    #github .contrib { gap: clamp(3px, 0.45vw, 6px); }
-    #github .contrib > div { gap: clamp(3px, 0.45vw, 6px); }
-    #github .contrib span { width: clamp(8px, 1vw, 13px); }
-    @media (max-width: 760px) { #github { grid-template-columns: 1fr; } #github .gh-block { grid-column: 1; grid-row: 4; border-left: 0; padding-left: 0; } }
+    /* GitHub: a centred, stacked composition; the contribution grid spans the full width below */
+    #github { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    #github .about-head { flex-direction: column; gap: 28px; }
+    #github .about-head .cube2 { width: clamp(72px, 7vw, 104px); height: clamp(72px, 7vw, 104px); }
+    #github .about-text { margin: 0 auto; max-width: 36em; }
+    #github .gh-link { margin: 0 auto; }
+    #github .gh-block { width: 100%; max-width: 1200px; align-items: center; border-top: 1px solid rgba(255,255,255,0.14);
+      padding-top: clamp(28px, 4vw, 48px); }
+    #github .gh-cap { text-align: center; }
+    #github .gh-scroll { overflow-x: auto; max-width: 100%; padding-bottom: 8px; display: flex; justify-content: center; }
+    #github .contrib { gap: clamp(4px, 0.5vw, 7px); }
+    #github .contrib > div { gap: clamp(4px, 0.5vw, 7px); }
+    #github .contrib span { width: clamp(9px, 1.1vw, 14px); }
   </style>
 </head>
 <body class="m-0 bg-ink font-pixel text-white antialiased" style="background:#0c0c0c;color:#fff">
