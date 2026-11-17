@@ -1,6 +1,7 @@
 // planeta — page behaviour: our wave shader, the contribution grid, and the cursor-following eyes.
 (function () {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.planetaCursor = window.planetaCursor || { x: -9999, y: -9999 };   // cursor splat's drawn position
 
   // Contribution grid: 53 weeks x 7 days. Sample levels until the GitHub username is connected.
   (function buildContributions() {
@@ -24,6 +25,7 @@
     if (!el) return;
     const text = el.textContent;
     el.style.color = 'transparent';
+    el.style.userSelect = 'none';                // selecting a heading must not reveal the hidden text
     if (centered) { el.style.left = '50%'; el.style.transform = 'translateX(-50%)'; }   // centred hero text
     el.style.width = 'max-content';
     el.style.whiteSpace = 'nowrap';
@@ -129,6 +131,8 @@
       uniform float uRot;     // spin, radians
       uniform float uSeed;    // spike layout
       uniform vec2 uVel;      // cursor velocity, css px per frame
+      uniform float uSel;     // 1 while selecting text or dragging: the splat stretches
+      uniform vec2 uEdge;     // 0..1 proximity to the left/right and top/bottom edges: the splat squashes
       float hash(float n){ return fract(sin(n * 12.9898 + uSeed * 78.233) * 43758.5453); }
       void main(){
         vec2 uv = gl_FragCoord.xy / uRes;
@@ -136,6 +140,8 @@
         vec2 p = (uv - 0.5) * 2.0 / uScale;
         float cr = cos(-uRot), sr = sin(-uRot);
         p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
+        p = vec2(p.x * (1.0 - 0.3 * uSel), p.y / (1.0 + 1.2 * uSel));   // stretched while selecting
+        p = vec2(p.x * (1.0 - 0.45 * uEdge.x), p.y * (1.0 - 0.45 * uEdge.y));   // squashed at the edges
         float sp = length(uVel);                              // stretch along the motion, squash across it
         if (sp > 0.01) {
           vec2 dir = uVel / sp, perp = vec2(-dir.y, dir.x);
@@ -174,6 +180,7 @@
       res: gl.getUniformLocation(pr, 'uRes'), g: gl.getUniformLocation(pr, 'uG'),
       scale: gl.getUniformLocation(pr, 'uScale'), rot: gl.getUniformLocation(pr, 'uRot'),
       seed: gl.getUniformLocation(pr, 'uSeed'), vel: gl.getUniformLocation(pr, 'uVel'),
+      sel: gl.getUniformLocation(pr, 'uSel'), edge: gl.getUniformLocation(pr, 'uEdge'),
     };
     gl.uniform2f(U.res, c.width, c.height);
     gl.uniform1f(U.g, GRID);
@@ -181,6 +188,9 @@
 
     let mx = -999, my = -999, cx = mx, cy = my;
     let scale = 0.6, targetScale = 0.6, pulse = 0, rot = 0, spin = 0.004;
+    let sel = 0, dragging = false, edgeX = 0, edgeY = 0;
+    window.addEventListener('pointerdown', () => { dragging = true; });
+    window.addEventListener('pointerup', () => { dragging = false; });
     let vx = 0, vy = 0, prevX = mx, prevY = my;
     const interactive = 'a, button, [role="button"], input, textarea';
     window.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; });
@@ -200,6 +210,14 @@
       scale += (targetScale + pulse * 0.4 - scale) * 0.2;
       spin *= 0.97; rot += spin + 0.002 + Math.min(0.02, Math.hypot(vx, vy) * 0.0015);   // turns a little as it moves
       gl.uniform2f(U.vel, vx, vy);
+      // selecting text (or dragging) stretches the splat; touching an edge squashes it
+      const selecting = dragging || (window.getSelection && window.getSelection().toString().length > 0);
+      sel += ((selecting ? 1 : 0) - sel) * 0.15;
+      gl.uniform1f(U.sel, sel);
+      edgeX = Math.max(0, 1 - Math.min(cx, window.innerWidth - cx) / 70);
+      edgeY = Math.max(0, 1 - Math.min(cy, window.innerHeight - cy) / 70);
+      gl.uniform2f(U.edge, edgeX, edgeY);
+      window.planetaCursor.x = cx; window.planetaCursor.y = cy;
       gl.viewport(0, 0, c.width, c.height);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(U.scale, scale);
@@ -254,10 +272,9 @@
         float yb = r.x + r.y * sin(x * 6.2831 * 0.9 + uT * 0.35 + r.z) + r.y * 0.25 * sin(x * 6.2831 * 2.3 - uT * 0.2 + r.z * 1.7);
         float ybm = r.x + r.y * sin(xm * 6.2831 * 0.9 + uT * 0.35 + r.z) + r.y * 0.25 * sin(xm * 6.2831 * 2.3 - uT * 0.2 + r.z * 1.7);
         // how strongly this ribbon is connected to the cursor: it must be near it vertically
-        float link = exp(-pow((uMouse.y - ybm) / (uR * 0.7), 2.0));
+        float link = exp(-pow((uMouse.y - ybm) / (uR * 1.2), 2.0));
         // a narrow thread bends the ribbon up to the cursor
-        float near = exp(-pow((px.x - uMouse.x) / (uR * 0.35), 2.0));
-        float yc = mix(yb, uMouse.y, near * link);
+        float yc = yb;                                              // the ribbon itself does not bend
         float d = px.y - yc;
         float core = exp(-pow(d / (uTh * 0.22), 2.0));
         float halo = exp(-pow(d / (uTh * 0.95), 2.0));
@@ -272,8 +289,12 @@
         vec2 ab = B - A;
         float t = clamp(dot(px - A, ab) / max(dot(ab, ab), 1.0), 0.0, 1.0);
         float dseg = length(px - (A + ab * t));
-        float thread = exp(-pow(dseg / (uTh * 0.45), 2.0)) * link;
-        sum += vec3(1.0, 0.97, 0.9) * thread * 1.2;
+        float taper = 1.0 - 0.5 * t;                                  // thinner toward the cursor
+        float core2 = exp(-pow(dseg / (uTh * 0.35 * taper), 2.0)) * link;
+        float beam = exp(-pow(dseg / (uTh * 1.5 * taper), 2.0)) * link;   // soft light halo
+        // coloured like the ribbon: warm where it leaves the ribbon, cool toward the cursor
+        vec3 beamCol = mix(vec3(1.0, 0.42, 0.16), vec3(0.35, 0.9, 1.0), t);
+        sum += beamCol * (core2 * 0.45 + beam * 0.25);
       }
       sum *= 1.0 + infl * 1.4;                                     // brighter near the cursor
       vec3 bg = vec3(0.047);
@@ -305,6 +326,8 @@
     const uMouse = gl.getUniformLocation(pr, 'uMouse'), uR = gl.getUniformLocation(pr, 'uR');
     let pointer = { x: -9999, y: -9999 };
     window.addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; });
+    // the cursor splat publishes its drawn position, so the beam ends exactly on it
+    window.planetaCursor = window.planetaCursor || { x: -9999, y: -9999 };
     let ribbons = new Float32Array(12);
 
     function layout() {
@@ -332,7 +355,8 @@
     const t0 = performance.now();
     function draw(now) {
       const mb = main.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      gl.uniform2f(uMouse, (pointer.x - mb.left) * dpr, (pointer.y - mb.top) * dpr);   // cursor in canvas px
+      const pc = window.planetaCursor;
+      gl.uniform2f(uMouse, (pc.x - mb.left) * dpr, (pc.y - mb.top) * dpr);   // beam ends on the cursor splat
       gl.uniform1f(uT, reduceMotion ? 0 : (now - t0) / 1000);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!reduceMotion) requestAnimationFrame(draw);
