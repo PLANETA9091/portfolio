@@ -242,6 +242,8 @@
       uniform vec2 uVel;      // cursor velocity, css px per frame
       uniform float uSel;     // 1 while selecting text or dragging: the splat stretches
       uniform vec2 uEdge;     // unused (kept for the squash off)
+      uniform float uAttract; // 0..1: spikes bend toward the email button
+      uniform vec2 uAttractDir;  // unit direction from the cursor to the button
       uniform vec2 uCenter;   // cursor, css px
       uniform vec2 uView;     // viewport, css px
       float hash(float n){ return fract(sin(n * 12.9898 + uSeed * 78.233) * 43758.5453); }
@@ -276,6 +278,7 @@
           float fold = clamp((over.x + over.y) / reach, 0.0, 1.0);
           vec2 inward = normalize(uView * 0.5 - uCenter + vec2(0.001));
           vec2 dirF = normalize(mix(dirW, inward, fold));
+          dirF = normalize(mix(dirF, uAttractDir, uAttract));   // pulled toward the button
           ak = atan(dirF.y, dirF.x) - uRot;
           float d = abs(mod(a - ak + 3.14159265, 6.2831853) - 3.14159265);
           float w = 0.09 * (1.0 - r / lk);
@@ -301,6 +304,7 @@
       scale: gl.getUniformLocation(pr, 'uScale'), rot: gl.getUniformLocation(pr, 'uRot'),
       seed: gl.getUniformLocation(pr, 'uSeed'), vel: gl.getUniformLocation(pr, 'uVel'),
       center: gl.getUniformLocation(pr, 'uCenter'), view: gl.getUniformLocation(pr, 'uView'),
+      attract: gl.getUniformLocation(pr, 'uAttract'), attractDir: gl.getUniformLocation(pr, 'uAttractDir'),
       sel: gl.getUniformLocation(pr, 'uSel'), edge: gl.getUniformLocation(pr, 'uEdge'),
     };
     gl.uniform2f(U.res, c.width, c.height);
@@ -337,6 +341,18 @@
       sel += ((selecting ? 1 : 0) - sel) * 0.15;
       gl.uniform1f(U.sel, sel);
       edgeX = 0; edgeY = 0;
+      // attraction: spikes bend toward the email button when the cursor is near it
+      const btn = document.getElementById('email');
+      let att = 0, adx = 0, ady = 1;
+      if (btn) {
+        const br = btn.getBoundingClientRect();
+        const bx = br.left + br.width / 2, by = br.top + br.height / 2;
+        const dist = Math.hypot(bx - cx, by - cy);
+        att = Math.max(0, 1 - dist / 260) * 0.85;
+        adx = (bx - cx) / (dist || 1); ady = (by - cy) / (dist || 1);
+      }
+      gl.uniform1f(U.attract, att);
+      gl.uniform2f(U.attractDir, adx, ady);
       gl.uniform2f(U.center, cx, cy);
       gl.uniform2f(U.view, window.innerWidth, window.innerHeight);
       gl.uniform2f(U.edge, edgeX, edgeY);
