@@ -77,6 +77,29 @@
   glitchText(document.querySelector('#about h2'), false);
   glitchText(document.querySelector('#github h2'), false);
 
+  // ---------- Smooth scrolling: wheel input eases toward its target (mouse users only) ----------
+  (function smoothScroll() {
+    if (reduceMotion || !window.matchMedia('(pointer: fine)').matches) return;
+    let target = window.scrollY, current = window.scrollY, running = false, animating = false;
+    const maxScroll = () => document.documentElement.scrollHeight - window.innerHeight;
+    function tick() {
+      current += (target - current) * 0.12;
+      animating = true;
+      window.scrollTo(0, current);
+      if (Math.abs(target - current) > 0.5) { requestAnimationFrame(tick); return; }
+      window.scrollTo(0, target); running = false; animating = false;
+    }
+    window.addEventListener('wheel', (e) => {
+      if (e.ctrlKey) return;                                    // keep pinch-zoom alone
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1;
+      target = Math.max(0, Math.min(maxScroll(), target + e.deltaY * unit));
+      if (!running) { running = true; current = window.scrollY; requestAnimationFrame(tick); }
+    }, { passive: false });
+    // Keep the target in sync when the page scrolls some other way (keys, scrollbar, anchors).
+    window.addEventListener('scroll', () => { if (!animating && !running) target = window.scrollY; });
+  })();
+
   // ---------- Custom cursor: a 100% pixelated ink splat, drawn by a WebGL shader ----------
   // The fragment shader quantises every pixel to a fixed grid before evaluating the splat, so all edges
   // are whole pixels. It grows on hover and press, and a click reseeds the spikes and spins it.
