@@ -137,14 +137,18 @@
       if (mouse && wipe === Infinity && !(animate && pixelK > 0)) {
         const dpr2 = Math.min(window.devicePixelRatio || 1, 2);
         const R = 90 * dpr2, B = Math.max(4, Math.round(6 * dpr2));
+        const tNow = performance.now() / 1000, tick = Math.floor(tNow * 8);
         // blocks join the lens by distance plus a per-block offset, so the edge is ragged and pixel-stepped
         ctx.fillStyle = '#ffffff';
         const x0 = Math.max(0, Math.floor((mouse.x - R) / B) * B), x1 = Math.min(W, mouse.x + R);
         const y0 = Math.max(0, Math.floor((mouse.y - R) / B) * B), y1 = Math.min(H, mouse.y + R);
         for (let by = y0; by < y1; by += B) for (let bx = x0; bx < x1; bx += B) {
           const bcx = bx + B / 2, bcy = by + B / 2;
-          const jitter = (seeded(bx / B, by / B) - 0.5) * B * 3;
-          if (Math.hypot(bcx - mouse.x, bcy - mouse.y) > R + jitter) continue;
+          // a living blob: the radius wobbles with angle and time, and the pixel edge re-rolls ~8x per second
+          const ang = Math.atan2(bcy - mouse.y, bcx - mouse.x);
+          const Rt = R * (1 + 0.24 * Math.sin(3 * ang + tNow * 1.8) + 0.13 * Math.sin(5 * ang - tNow * 1.1));
+          const jitter = (seeded(bx / B + tick, by / B) - 0.5) * B * 3;
+          if (Math.hypot(bcx - mouse.x, bcy - mouse.y) > Rt + jitter) continue;
           ctx.clearRect(bx, by, B, B);
           const cx = Math.min(W - 1, bx + (B >> 1)), cy = Math.min(H - 1, by + (B >> 1));
           if (img[(cy * W + cx) * 4 + 3] > 127) ctx.fillRect(bx, by, B, B);
@@ -156,7 +160,13 @@
         const b = el.getBoundingClientRect(), dpr3 = Math.min(window.devicePixelRatio || 1, 2), R = 90;
         const inside = e.clientX > b.left - R && e.clientX < b.right + R && e.clientY > b.top - R && e.clientY < b.bottom + R;
         mouse = inside ? { x: (e.clientX - b.left) * dpr3, y: (e.clientY - b.top) * dpr3 } : null;
-        if (!scheduled) { scheduled = true; requestAnimationFrame(() => { scheduled = false; draw(); }); }
+        if (mouse && !scheduled) {                             // keep animating while the cursor is near
+          scheduled = true;
+          (function loop() {
+            draw();
+            if (mouse) requestAnimationFrame(loop); else { scheduled = false; draw(); }
+          })();
+        }
       });
     }
     draw();
@@ -263,10 +273,16 @@
     const els = Array.from(document.querySelectorAll(sel));
     if (!els.length || reduceMotion || !('IntersectionObserver' in window)) return;
     els.forEach((el) => el.classList.add('px-reveal'));
+    // Observe the sections, not the clipped elements: a fully clipped element never counts as visible.
+    const sections = Array.from(new Set(els.map((el) => el.closest('section')).filter(Boolean)));
     const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
-    }, { threshold: 0.2 });
-    els.forEach((el) => io.observe(el));
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.querySelectorAll('.px-reveal').forEach((el) => el.classList.add('is-in'));
+        io.unobserve(e.target);
+      });
+    }, { threshold: 0.15 });
+    sections.forEach((sec) => io.observe(sec));
   })();
 
   // ---------- Custom cursor: a 100% pixelated ink splat, drawn by a WebGL shader ----------
