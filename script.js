@@ -136,7 +136,7 @@
       // cursor lens: the text under the pointer breaks into pixel blocks
       if (mouse && wipe === Infinity && !(animate && pixelK > 0)) {
         const dpr2 = Math.min(window.devicePixelRatio || 1, 2);
-        const R = 90 * dpr2, B = Math.max(4, Math.round(6 * dpr2));
+        const R = 130 * dpr2, B = Math.max(5, Math.round(8 * dpr2));
         const tNow = performance.now() / 1000, tick = Math.floor(tNow * 8);
         // blocks join the lens by distance plus a per-block offset, so the edge is ragged and pixel-stepped
         ctx.fillStyle = '#ffffff';
@@ -146,7 +146,7 @@
           const bcx = bx + B / 2, bcy = by + B / 2;
           // a living blob: the radius wobbles with angle and time, and the pixel edge re-rolls ~8x per second
           const ang = Math.atan2(bcy - mouse.y, bcx - mouse.x);
-          const Rt = R * (1 + 0.24 * Math.sin(3 * ang + tNow * 1.8) + 0.13 * Math.sin(5 * ang - tNow * 1.1));
+          const Rt = R * (1 + 0.38 * Math.sin(3 * ang + tNow * 1.8) + 0.2 * Math.sin(5 * ang - tNow * 1.1));
           const jitter = (seeded(bx / B + tick, by / B) - 0.5) * B * 3;
           if (Math.hypot(bcx - mouse.x, bcy - mouse.y) > Rt + jitter) continue;
           ctx.clearRect(bx, by, B, B);
@@ -157,7 +157,7 @@
     };
     if (!reduceMotion) {
       window.addEventListener('pointermove', (e) => {
-        const b = el.getBoundingClientRect(), dpr3 = Math.min(window.devicePixelRatio || 1, 2), R = 90;
+        const b = el.getBoundingClientRect(), dpr3 = Math.min(window.devicePixelRatio || 1, 2), R = 130;
         const inside = e.clientX > b.left - R && e.clientX < b.right + R && e.clientY > b.top - R && e.clientY < b.bottom + R;
         mouse = inside ? { x: (e.clientX - b.left) * dpr3, y: (e.clientY - b.top) * dpr3 } : null;
         if (mouse && !scheduled) {                             // keep animating while the cursor is near
