@@ -147,7 +147,7 @@
           // a living blob: the radius wobbles with angle and time, and the pixel edge re-rolls ~8x per second
           const ang = Math.atan2(bcy - mouse.y, bcx - mouse.x);
           const Rt = R * (1 + 0.38 * Math.sin(3 * ang + tNow * 1.8) + 0.2 * Math.sin(5 * ang - tNow * 1.1));
-          const jitter = (seeded(bx / B + tick, by / B) - 0.5) * B * 3;
+          const jitter = (seeded(tick, bx / B, by / B) - 0.5) * B * 3;   // seeded(i, x, y): time step, then cell
           if (Math.hypot(bcx - mouse.x, bcy - mouse.y) > Rt + jitter) continue;
           ctx.clearRect(bx, by, B, B);
           const cx = Math.min(W - 1, bx + (B >> 1)), cy = Math.min(H - 1, by + (B >> 1));
