@@ -84,6 +84,22 @@
     .px-reveal.is-in { animation: px-reveal 720ms steps(10, end) forwards; }
     @keyframes px-reveal { to { clip-path: inset(0 0 0 0); } }
     @media (prefers-reduced-motion: reduce) { .px-reveal { clip-path: none; } .px-reveal.is-in { animation: none; } }
+
+    .designs { position: relative; width: min(1120px, 100%); margin: 0 auto; padding: 80px 24px; }
+    .designs > p { margin: 12px 0 32px; color: #ddd; line-height: 1.65; }
+    .design-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+    .design-card { grid-column: span 2; margin: 0; border: 1px solid #444; background: #141414; }
+    .design-card a { display: grid; place-items: center; padding: 12px; }
+    .design-card a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+    .design-card img { display: block; max-width: 100%; max-height: 340px; width: auto; height: auto; object-fit: contain; }
+    .design-card figcaption { padding: 10px 12px; border-top: 1px solid #444; }
+    .design-corex, .design-poly-vox, .design-character, .design-faultline-welcome, .design-faultline-rules { grid-column: span 3; }
+    .design-corex { grid-column: 1 / -1; }
+    .design-corex img { max-height: none; }
+    @media (max-width: 580px) {
+      .design-grid { grid-template-columns: 1fr; }
+      .design-card { grid-column: 1; }
+    }
   </style>
 </head>
 <body class="m-0 bg-ink font-pixel text-white antialiased" style="background:#0c0c0c;color:#fff">
@@ -93,6 +109,44 @@
     <section id="about" data-waves="0.9,0.1;0.1,0.92" class="about"><div class="about-head"><h2 class="about-title">about me</h2><div class="cube1"><svg viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true" class="block h-full w-full"><g fill="#ffffff"><rect x="1" y="0" width="1" height="1"/><rect x="2" y="0" width="1" height="1"/><rect x="3" y="0" width="1" height="1"/><rect x="4" y="0" width="1" height="1"/><rect x="5" y="0" width="1" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="1" y="1" width="1" height="1"/><rect x="2" y="1" width="1" height="1"/><rect x="3" y="1" width="1" height="1"/><rect x="4" y="1" width="1" height="1"/><rect x="5" y="1" width="1" height="1"/><rect x="6" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="1"/><rect x="1" y="2" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="1" y="3" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="1" y="4" width="1" height="1"/><rect x="2" y="4" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="5" y="6" width="1" height="1"/></g><g fill="#0c0c0c"><rect class="eye" data-x="2" data-y="3" x="2" y="3" width="1" height="2"/><rect class="eye" data-x="5" data-y="3" x="5" y="3" width="1" height="2"/></g></svg></div></div><p class="about-text">i live in poland, i love creating websites and bots. but my main hobby is designing:)</p></section>
     <section id="github" data-waves="0.03,0.1;0.95,0.9" class="about gh"><div class="about-head"><h2 class="about-title">my github</h2><div class="cube2"><svg viewBox="0 0 24 24" aria-label="GitHub" role="img" class="block h-full w-full" fill="#ffffff"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></div></div><p class="about-text">on github i have my projects such as crussty, a platform to inject native rust (or any language) to java process, for optimizations.</p><a class="gh-link" href="https://github.com/PLANETA9091" target="_blank" rel="noopener">github.com/PLANETA9091</a><div class="gh-block"><p class="gh-cap">contributions · github.com/PLANETA9091 · last year</p><div class="gh-scroll"><div id="contrib" class="contrib" role="img" aria-label="contribution activity (sample)"></div></div></div></section>
 <section id="pentest" data-waves="0.5,0.5" class="about pentest"><div class="about-head"><h2 class="about-title">white hat</h2></div><p class="about-text">i test systems the way an attacker would, then help fix what breaks. authorized testing only, with clear reports and fixes.</p><ul class="skills"><li>web application testing: authentication, access control, injection, business logic</li><li>reconnaissance and attack surface mapping</li><li>capture-the-flag practice and writeups</li><li>clear reports: severity, reproduction steps, and the fix</li></ul></section>
+    <section id="designs" class="designs" aria-labelledby="designs-title">
+      <h2 id="designs-title" class="about-title">my designs</h2>
+      <p>Blender character renders, gaming banners and logos designed in Figma.</p>
+      <div class="design-grid">
+      <figure class="design-card design-corex">
+        <a href="assets/designs/corex.webp"><img src="assets/designs/corex.webp" alt="Three block characters in a grassy landscape" width="3840" height="2160" loading="lazy" decoding="async"></a>
+        <figcaption>Corex</figcaption>
+      </figure>
+      <figure class="design-card design-poly-vox">
+        <a href="assets/designs/poly-vox.webp"><img src="assets/designs/poly-vox.webp" alt="Purple block character with outstretched arms" width="3658" height="3314" loading="lazy" decoding="async"></a>
+        <figcaption>Poly Vox</figcaption>
+      </figure>
+      <figure class="design-card design-character">
+        <a href="assets/designs/character.webp"><img src="assets/designs/character.webp" alt="Blond block character in a blue jacket" width="2224" height="2224" loading="lazy" decoding="async"></a>
+        <figcaption>Character portrait</figcaption>
+      </figure>
+      <figure class="design-card design-faultline-welcome">
+        <a href="assets/designs/faultline-welcome.webp"><img src="assets/designs/faultline-welcome.webp" alt="Faultline welcome banner with a block character" width="300" height="123" loading="lazy" decoding="async"></a>
+        <figcaption>Faultline welcome</figcaption>
+      </figure>
+      <figure class="design-card design-faultline-rules">
+        <a href="assets/designs/faultline-rules.webp"><img src="assets/designs/faultline-rules.webp" alt="Faultline rules banner with a pixel-art warning sign" width="900" height="367" loading="lazy" decoding="async"></a>
+        <figcaption>Faultline rules</figcaption>
+      </figure>
+      <figure class="design-card design-adamiak">
+        <a href="assets/designs/adamiak.webp"><img src="assets/designs/adamiak.webp" alt="White wrench-shaped A monogram" width="320" height="320" loading="lazy" decoding="async"></a>
+        <figcaption>Adamiak</figcaption>
+      </figure>
+      <figure class="design-card design-neovoxy">
+        <a href="assets/designs/neovoxy.webp"><img src="assets/designs/neovoxy.webp" alt="White V with a pixel fox on a green grid" width="300" height="300" loading="lazy" decoding="async"></a>
+        <figcaption>NeoVoxy</figcaption>
+      </figure>
+      <figure class="design-card design-lemon">
+        <a href="assets/designs/lemon.webp"><img src="assets/designs/lemon.webp" alt="Yellow lemon wedge with a white outline" width="320" height="320" loading="lazy" decoding="async"></a>
+        <figcaption>Lemon</figcaption>
+      </figure>
+      </div>
+    </section>
 <section id="contact" class="contact"><a id="email" class="email-btn" href="mailto:eastondean195@gmail.com"><span>email me <svg width="18" height="18" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="0" y="5" width="8" height="2"/><rect x="6" y="3" width="2" height="2"/><rect x="8" y="5" width="2" height="2"/><rect x="6" y="7" width="2" height="2"/><rect x="10" y="5" width="2" height="2"/></svg></span></a></section>
   </main>
   <script src="contrib-data.js?v=c40561a4ba"></script>
