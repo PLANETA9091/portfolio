@@ -87,16 +87,19 @@
 
     .designs { position: relative; width: min(1120px, 100%); margin: 0 auto; padding: 80px 24px; }
     .designs > p { margin: 12px 0 32px; color: #ddd; line-height: 1.65; }
-    .design-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
-    .design-card { grid-column: span 2; margin: 0; border: 1px solid #444; background: #141414; }
-    .design-card a { display: grid; place-items: center; padding: 12px; }
+    .design-project { margin-top: 40px; }
+    .design-project h3 { margin: 0 0 12px; font-size: clamp(20px, 3vw, 30px); }
+    .design-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .design-faultline-welcome { grid-column: 1 / -1; }
+    .design-project-ast .design-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
+    .design-card { display: flex; flex-direction: column; min-width: 0; margin: 0; border: 1px solid #444; background: #141414; }
+    .design-card a { flex: 1; display: grid; place-items: center; padding: 8px; }
     .design-card a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
-    .design-card img { display: block; max-width: 100%; max-height: 340px; width: auto; height: auto; object-fit: contain; }
+    .design-card img { display: block; max-width: 100%; width: auto; height: auto; }
+    .design-ast-mark img { max-height: 180px; }
     .design-card figcaption { padding: 10px 12px; border-top: 1px solid #444; }
-    .design-poly-vox, .design-character, .design-faultline-welcome, .design-faultline-rules { grid-column: span 3; }
     @media (max-width: 580px) {
-      .design-grid { grid-template-columns: 1fr; }
-      .design-card { grid-column: 1; }
+      .design-grid, .design-project-ast .design-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -109,37 +112,76 @@
 <section id="pentest" data-waves="0.5,0.5" class="about pentest"><div class="about-head"><h2 class="about-title">white hat</h2></div><p class="about-text">i test systems the way an attacker would, then help fix what breaks. authorized testing only, with clear reports and fixes.</p><ul class="skills"><li>web application testing: authentication, access control, injection, business logic</li><li>reconnaissance and attack surface mapping</li><li>capture-the-flag practice and writeups</li><li>clear reports: severity, reproduction steps, and the fix</li></ul></section>
     <section id="designs" class="designs" aria-labelledby="designs-title">
       <h2 id="designs-title" class="about-title">my designs</h2>
-      <p>Blender character renders, gaming banners and logos designed in Figma.</p>
-      <div class="design-grid">
-      <figure class="design-card design-poly-vox">
-        <a href="assets/designs/poly-vox.webp"><img src="assets/designs/poly-vox.webp" alt="Purple block character with outstretched arms" width="3658" height="3314" loading="lazy" decoding="async"></a>
-        <figcaption>Poly Vox</figcaption>
-      </figure>
-      <figure class="design-card design-character">
-        <a href="assets/designs/character.webp"><img src="assets/designs/character.webp" alt="Blond block character in a blue jacket" width="2224" height="2224" loading="lazy" decoding="async"></a>
-        <figcaption>Character portrait</figcaption>
-      </figure>
-      <figure class="design-card design-faultline-welcome">
-        <a href="assets/designs/faultline-welcome.webp"><img src="assets/designs/faultline-welcome.webp" alt="Faultline welcome banner with a block character" width="300" height="123" loading="lazy" decoding="async"></a>
-        <figcaption>Faultline welcome</figcaption>
-      </figure>
-      <figure class="design-card design-faultline-rules">
-        <a href="assets/designs/faultline-rules.webp"><img src="assets/designs/faultline-rules.webp" alt="Faultline rules banner with a pixel-art warning sign" width="900" height="367" loading="lazy" decoding="async"></a>
-        <figcaption>Faultline rules</figcaption>
-      </figure>
-      <figure class="design-card design-adamiak">
-        <a href="assets/designs/adamiak.webp"><img src="assets/designs/adamiak.webp" alt="White wrench-shaped A monogram" width="320" height="320" loading="lazy" decoding="async"></a>
-        <figcaption>Adamiak</figcaption>
-      </figure>
-      <figure class="design-card design-neovoxy">
-        <a href="assets/designs/neovoxy.webp"><img src="assets/designs/neovoxy.webp" alt="White V with a pixel fox on a green grid" width="300" height="300" loading="lazy" decoding="async"></a>
-        <figcaption>NeoVoxy</figcaption>
-      </figure>
-      <figure class="design-card design-lemon">
-        <a href="assets/designs/lemon.webp"><img src="assets/designs/lemon.webp" alt="Yellow lemon wedge with a white outline" width="320" height="320" loading="lazy" decoding="async"></a>
-        <figcaption>Lemon</figcaption>
-      </figure>
-      </div>
+      <p>Blender renders, logos and graphics made in Figma.</p>
+      <section class="design-project design-project-faultline" aria-labelledby="project-faultline">
+        <h3 id="project-faultline">Faultline</h3>
+        <div class="design-grid">
+          <figure class="design-card design-faultline-welcome">
+            <a href="assets/designs/faultline-welcome.png"><img src="assets/designs/faultline-welcome.png" alt="Faultline welcome banner with a pixel astronaut" width="1817" height="740" decoding="async"></a>
+            <figcaption>Welcome</figcaption>
+          </figure>
+          <figure class="design-card design-faultline-rules">
+            <a href="assets/designs/faultline-rules.png"><img src="assets/designs/faultline-rules.png" alt="Faultline rules banner with a pixel warning sign" width="1817" height="740" loading="lazy" decoding="async"></a>
+            <figcaption>Rules</figcaption>
+          </figure>
+          <figure class="design-card design-faultline-voice">
+            <a href="assets/designs/faultline-voice.png"><img src="assets/designs/faultline-voice.png" alt="Faultline voice settings banner with a pixel radio" width="1817" height="740" loading="lazy" decoding="async"></a>
+            <figcaption>Voice</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="design-project design-project-environments" aria-labelledby="project-environments">
+        <h3 id="project-environments">3D environments</h3>
+        <div class="design-grid">
+          <figure class="design-card design-arena">
+            <a href="assets/designs/arena.png"><img src="assets/designs/arena.png" alt="Circular arena lit with blue light" width="4096" height="2160" loading="lazy" decoding="async"></a>
+            <figcaption>Arena</figcaption>
+          </figure>
+          <figure class="design-card design-tower">
+            <a href="assets/designs/tower.png"><img src="assets/designs/tower.png" alt="Tower emerging from warm mist" width="4096" height="2160" loading="lazy" decoding="async"></a>
+            <figcaption>Tower</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="design-project design-project-ast" aria-labelledby="project-ast">
+        <h3 id="project-ast">AST</h3>
+        <div class="design-grid">
+          <figure class="design-card design-ast-mark">
+            <a href="assets/designs/ast-mark.png"><img src="assets/designs/ast-mark.png" alt="Four-point AST star logo" width="512" height="512" loading="lazy" decoding="async"></a>
+            <figcaption>Logo</figcaption>
+          </figure>
+          <figure class="design-card design-ast-banner">
+            <a href="assets/designs/ast-banner.png"><img src="assets/designs/ast-banner.png" alt="AST banner with glowing turquoise lettering" width="2003" height="974" loading="lazy" decoding="async"></a>
+            <figcaption>Banner</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="design-project design-project-characters" aria-labelledby="project-characters">
+        <h3 id="project-characters">Character renders</h3>
+        <div class="design-grid">
+          <figure class="design-card design-character-red">
+            <a href="assets/designs/character-red.png"><img src="assets/designs/character-red.png" alt="Block character under red and blue light" width="2224" height="2224" loading="lazy" decoding="async"></a>
+            <figcaption>Frame 40</figcaption>
+          </figure>
+          <figure class="design-card design-character-teal">
+            <a href="assets/designs/character-teal.png"><img src="assets/designs/character-teal.png" alt="Blond block character framed by teal highlights" width="2224" height="2224" loading="lazy" decoding="async"></a>
+            <figcaption>Frame 73</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="design-project design-project-graphics" aria-labelledby="project-graphics">
+        <h3 id="project-graphics">Graphic design</h3>
+        <div class="design-grid">
+          <figure class="design-card design-crussty">
+            <a href="assets/designs/crussty.png"><img src="assets/designs/crussty.png" alt="Glowing orange Crussty mascot" width="1042" height="1023" loading="lazy" decoding="async"></a>
+            <figcaption>Crussty</figcaption>
+          </figure>
+          <figure class="design-card design-saturn-elite">
+            <a href="assets/designs/saturn-elite.png"><img src="assets/designs/saturn-elite.png" alt="Saturn Elite lettering layered with a golden ringed planet" width="1920" height="1080" loading="lazy" decoding="async"></a>
+            <figcaption>Saturn Elite</figcaption>
+          </figure>
+        </div>
+      </section>
     </section>
   </main>
   <script src="contrib-data.js?v=c40561a4ba"></script>
